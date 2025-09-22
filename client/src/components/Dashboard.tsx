@@ -14,6 +14,8 @@ import { DashboardData } from "@shared/schema";
 export default function Dashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState("Day");
   const [lastManualRefresh, setLastManualRefresh] = useState(new Date());
+  const [customDateRange, setCustomDateRange] = useState<{start: Date, end: Date} | null>(null);
+  const [isCustomRange, setIsCustomRange] = useState(false);
   
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
@@ -56,6 +58,14 @@ export default function Dashboard() {
 
   const handlePeriodChange = (period: string) => {
     setSelectedPeriod(period);
+    setIsCustomRange(false);
+    setCustomDateRange(null);
+  };
+
+  const handleCustomDateRange = (startDate: Date, endDate: Date) => {
+    setCustomDateRange({start: startDate, end: endDate});
+    setIsCustomRange(true);
+    setSelectedPeriod("Custom");
   };
   
   const formatTime = (date: Date) => {
@@ -128,30 +138,37 @@ export default function Dashboard() {
         {/* Time Period Selector */}
         {(() => {
           // Calculate the actual date range being displayed
-          const sortedData = dashboardData?.data?.chartData?.slice()?.sort((a, b) => {
-            const dateA = new Date((a.date as any)?.value ?? a.date);
-            const dateB = new Date((b.date as any)?.value ?? b.date);
-            if (isNaN(dateA.getTime())) return 1;
-            if (isNaN(dateB.getTime())) return -1;
-            return dateA.getTime() - dateB.getTime();
-          });
-          
-          const last7Days = sortedData?.slice(-7);
-          const startDate = last7Days && last7Days.length > 0 ? 
-            new Date((last7Days[0].date as any)?.value ?? last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 
-            'Loading...';
-          const endDate = last7Days && last7Days.length > 0 ? 
-            new Date((last7Days[last7Days.length - 1].date as any)?.value ?? last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) :
-            'Loading...';
+          let displayStartDate = 'Loading...';
+          let displayEndDate = 'Loading...';
+
+          if (isCustomRange && customDateRange) {
+            displayStartDate = customDateRange.start.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+            displayEndDate = customDateRange.end.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+          } else {
+            const sortedData = dashboardData?.data?.chartData?.slice()?.sort((a, b) => {
+              const dateA = new Date((a.date as any)?.value ?? a.date);
+              const dateB = new Date((b.date as any)?.value ?? b.date);
+              if (isNaN(dateA.getTime())) return 1;
+              if (isNaN(dateB.getTime())) return -1;
+              return dateA.getTime() - dateB.getTime();
+            });
+            
+            const last7Days = sortedData?.slice(-7);
+            if (last7Days && last7Days.length > 0) {
+              displayStartDate = new Date((last7Days[0].date as any)?.value ?? last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+              displayEndDate = new Date((last7Days[last7Days.length - 1].date as any)?.value ?? last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+            }
+          }
           
           return (
             <TimePeriodSelector 
               selectedPeriod={selectedPeriod}
               onPeriodChange={handlePeriodChange}
-              startDate={startDate}
-              endDate={endDate}
+              startDate={displayStartDate}
+              endDate={displayEndDate}
               compareStartDate=""
               compareEndDate=""
+              onCustomDateRange={handleCustomDateRange}
             />
           );
         })()}
@@ -210,10 +227,10 @@ export default function Dashboard() {
           ) : null}
         </div>
         
-        {/* Chart and Income Statement - using consistent ascending order and same 7-day window */}
+        {/* Chart and Income Statement - with custom date range filtering */}
         {(() => {
           // Sort data by date to ensure consistent ascending order (oldest to newest)
-          const sortedData = dashboardData?.data?.chartData ? 
+          let filteredData = dashboardData?.data?.chartData ? 
             [...dashboardData.data.chartData].sort((a, b) => {
               const dateA = new Date((a.date as any)?.value ?? a.date);
               const dateB = new Date((b.date as any)?.value ?? b.date);
@@ -224,21 +241,36 @@ export default function Dashboard() {
               
               return dateA.getTime() - dateB.getTime();
             }) : undefined;
-          
-          // Get the most recent 7 days in ascending order for both components
-          const last7Days = sortedData?.slice(-7);
+
+          // Apply custom date range filtering if active
+          if (isCustomRange && customDateRange && filteredData) {
+            filteredData = filteredData.filter(item => {
+              const itemDate = new Date((item.date as any)?.value ?? item.date);
+              if (isNaN(itemDate.getTime())) return false;
+              
+              // Reset times to start of day for accurate comparison
+              const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+              const rangeStart = new Date(customDateRange.start.getFullYear(), customDateRange.start.getMonth(), customDateRange.start.getDate());
+              const rangeEnd = new Date(customDateRange.end.getFullYear(), customDateRange.end.getMonth(), customDateRange.end.getDate());
+              
+              return compareDate >= rangeStart && compareDate <= rangeEnd;
+            });
+          } else {
+            // Get the most recent 7 days for default view
+            filteredData = filteredData?.slice(-7);
+          }
           
           return (
             <>
               {/* Chart */}
               <IncomeChart 
-                data={last7Days} 
+                data={filteredData} 
                 loading={isDashboardLoading}
               />
               
               {/* Income Statement */}
               <IncomeStatement 
-                data={last7Days}
+                data={filteredData}
                 loading={isDashboardLoading}
               />
             </>
