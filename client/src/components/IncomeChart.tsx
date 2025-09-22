@@ -24,7 +24,6 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
               Total Sales
             </span>
             <span className="font-medium">${data.totalSales?.toLocaleString()}</span>
-            <span className="text-chart-5 text-xs">+8%</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-2">
@@ -32,15 +31,20 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
               Marketing Costs
             </span>
             <span className="font-medium">${data.marketingCosts?.toLocaleString()}</span>
-            <span className="text-chart-5 text-xs">+34%</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-chart-3 rounded-full"></div>
-            <span>COGS</span>
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-chart-3 rounded-full"></div>
+              COGS
+            </span>
+            <span className="font-medium">${data.cogs?.toLocaleString()}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-chart-4 rounded-full"></div>
-            <span>Net Profit</span>
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-chart-4 rounded-full"></div>
+              Net Profit
+            </span>
+            <span className="font-medium">${data.netProfit?.toLocaleString()}</span>
           </div>
         </div>
       </div>

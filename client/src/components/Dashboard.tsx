@@ -16,42 +16,6 @@ export default function Dashboard() {
   const [lastManualRefresh, setLastManualRefresh] = useState(new Date());
   const [customDateRange, setCustomDateRange] = useState<{start: Date, end: Date} | null>(null);
   const [isCustomRange, setIsCustomRange] = useState(false);
-
-  // Calculate next refresh time aligned to EST 15-minute intervals starting from 3:00 PM
-  const getNextRefreshInterval = () => {
-    const now = new Date();
-    const estNow = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
-    
-    // Get today's 3:00 PM EST
-    const today3PM = new Date(estNow);
-    today3PM.setHours(15, 0, 0, 0);
-    
-    // Check if scheduler has started (using localStorage)
-    const schedulerStarted = localStorage.getItem('dashboard-scheduler-started') === 'true';
-    
-    // If scheduler hasn't started and it's before 3:00 PM EST today, wait until 3:00 PM
-    if (!schedulerStarted && estNow < today3PM) {
-      const msUntil3PM = today3PM.getTime() - estNow.getTime();
-      return Math.max(msUntil3PM, 1000); // At least 1 second
-    }
-    
-    // Mark scheduler as started if we've reached 3:00 PM
-    if (!schedulerStarted && estNow >= today3PM) {
-      localStorage.setItem('dashboard-scheduler-started', 'true');
-    }
-    
-    // Calculate next 15-minute interval continuously (after initial 3:00 PM start)
-    const currentMinutes = estNow.getMinutes();
-    const minutesToAdd = (15 - (currentMinutes % 15)) % 15;
-    const minutesToNext = minutesToAdd === 0 ? 15 : minutesToAdd;
-    
-    // Create next refresh time
-    const nextRefresh = new Date(estNow);
-    nextRefresh.setMinutes(currentMinutes + minutesToNext, 0, 0); // Reset seconds and milliseconds
-    
-    const msUntilNext = nextRefresh.getTime() - estNow.getTime();
-    return Math.max(msUntilNext, 1000); // At least 1 second
-  };
   
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
@@ -63,30 +27,17 @@ export default function Dashboard() {
     return periodMap[displayPeriod] || 'daily';
   };
 
-  // Check if we should enable queries (wait until 3:00 PM EST on first day)
-  const shouldEnableQuery = () => {
-    const schedulerStarted = localStorage.getItem('dashboard-scheduler-started') === 'true';
-    if (schedulerStarted) return true;
-    
-    const now = new Date();
-    const estNow = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
-    const today3PM = new Date(estNow);
-    today3PM.setHours(15, 0, 0, 0);
-    
-    return estNow >= today3PM;
-  };
-
-  // Fetch dashboard data with EST-aligned 15-minute refresh schedule
+  // Fetch dashboard data with simple 15-minute refresh intervals
   const { 
     data: dashboardData, 
     error: dashboardError, 
     isLoading: isDashboardLoading,
-    refetch: refetchDashboard 
+    refetch: refetchDashboard,
+    dataUpdatedAt
   } = useQuery({
     queryKey: ['/api/dashboard', selectedPeriod],
     queryFn: () => getDashboardData(getPeriodKey(selectedPeriod)),
-    enabled: shouldEnableQuery(),
-    refetchInterval: getNextRefreshInterval,
+    refetchInterval: 15 * 60 * 1000, // Simple 15-minute intervals
     retry: 3,
   });
 
@@ -145,8 +96,8 @@ export default function Dashboard() {
     );
   }
 
-  const lastUpdated = dashboardData?.data?.lastUpdated ? 
-    new Date(dashboardData.data.lastUpdated) : lastManualRefresh;
+  // Use actual data fetch time instead of login time
+  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt) : lastManualRefresh;
   
   return (
     <div className="min-h-screen bg-background">
