@@ -366,7 +366,7 @@ export default function Dashboard() {
             const calculateChange = (current: number, previous?: number, isExpenseMetric: boolean = false) => {
               // If no comparison data available
               if (previous === undefined || previous === 0) {
-                return { change: comparisonData ? "N/A" : "Custom Range", changeType: "neutral" as const };
+                return { change: comparisonDateRange ? "N/A" : "Custom Range", changeType: "neutral" as const };
               }
               
               const percentChange = ((current - previous) / previous) * 100;
@@ -385,16 +385,6 @@ export default function Dashboard() {
               
               return { change: formattedChange, changeType };
             };
-
-            // Debug logging for comparison
-            console.log('Comparison Debug:', {
-              comparisonDateRange: !!comparisonDateRange,
-              comparisonFilteredDataLength: comparisonFilteredData?.length || 0,
-              comparisonMetrics,
-              totalSales,
-              marketingCosts,
-              sampleComparisonData: comparisonFilteredData?.slice(0, 2)
-            });
 
             const salesChange = calculateChange(totalSales, comparisonMetrics?.totalSales, false);
             const marketingChange = calculateChange(marketingCosts, comparisonMetrics?.marketingCosts, true);
