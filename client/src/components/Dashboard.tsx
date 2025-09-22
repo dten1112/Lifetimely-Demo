@@ -13,7 +13,6 @@ import { DashboardData } from "@shared/schema";
 
 export default function Dashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState("Day");
-  const [lastManualRefresh, setLastManualRefresh] = useState(new Date());
   const [customDateRange, setCustomDateRange] = useState<{start: Date, end: Date} | null>(null);
   const [isCustomRange, setIsCustomRange] = useState(false);
   
@@ -52,7 +51,6 @@ export default function Dashboard() {
   });
   
   const handleManualRefresh = async () => {
-    setLastManualRefresh(new Date());
     await refetchDashboard();
     console.log('Manual refresh completed');
   };
@@ -96,8 +94,8 @@ export default function Dashboard() {
     );
   }
 
-  // Use actual data fetch time instead of login time
-  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt) : lastManualRefresh;
+  // Only show timestamp when we have actual data fetch time
+  const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt) : null;
   
   return (
     <div className="min-h-screen bg-background">
@@ -112,7 +110,8 @@ export default function Dashboard() {
                 dashboardError ? 'bg-red-500' : 'bg-chart-5'
               }`}></div>
               <span className="text-xs" data-testid="text-last-updated">
-                {isDashboardLoading ? 'Loading...' : `Updated ${formatTime(lastUpdated)}`}
+                {isDashboardLoading ? 'Loading...' : 
+                 lastUpdated ? `Updated ${formatTime(lastUpdated)}` : 'Loading...'}
               </span>
             </Badge>
           </div>
