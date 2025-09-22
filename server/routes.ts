@@ -206,14 +206,28 @@ function calculateMetricCards(current: any, previous: any): DashboardData['metri
 
 // Helper function to format data for charts using your BigQuery schema
 function formatChartData(data: any[]): BusinessMetrics[] {
-  return data.map(row => ({
-    // Handle BigQuery date format which comes as {value: "2025-09-22"}
-    date: row.date?.value || row.date || new Date().toISOString().split('T')[0],
-    totalSales: parseFloat(row.revenue_current) || 0,
-    marketingCosts: parseFloat(row.marketing_spend_current) || 0,
-    cogs: parseFloat(row.cogs_current) || 0,
-    netProfit: parseFloat(row.net_profit) || 0,
-    googleAds: parseFloat(row.google_spend) || 0,
-    facebookAds: parseFloat(row.meta_spend) || 0
-  }));
+  return data.map(row => {
+    // Handle BigQuery date format which comes as {value: "2025-09-22"} or direct string
+    const rawDate = row.date?.value || row.date;
+    
+    // Ensure date is parsed as local date to avoid timezone shifts
+    let formattedDate: string;
+    if (typeof rawDate === 'string') {
+      // Parse as local date by adding time component to avoid UTC interpretation
+      const localDate = new Date(rawDate + 'T12:00:00');
+      formattedDate = localDate.toISOString().split('T')[0];
+    } else {
+      formattedDate = new Date().toISOString().split('T')[0];
+    }
+    
+    return {
+      date: formattedDate,
+      totalSales: parseFloat(row.revenue_current) || 0,
+      marketingCosts: parseFloat(row.marketing_spend_current) || 0,
+      cogs: parseFloat(row.cogs_current) || 0,
+      netProfit: parseFloat(row.net_profit) || 0,
+      googleAds: parseFloat(row.google_spend) || 0,
+      facebookAds: parseFloat(row.meta_spend) || 0
+    };
+  });
 }

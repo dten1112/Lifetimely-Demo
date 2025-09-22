@@ -148,8 +148,15 @@ export default function Dashboard() {
             displayEndDate = customDateRange.end.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
           } else {
             const sortedData = dashboardData?.data?.chartData?.slice()?.sort((a, b) => {
-              const dateA = new Date((a.date as any)?.value ?? a.date);
-              const dateB = new Date((b.date as any)?.value ?? b.date);
+              // Parse dates as local dates to avoid timezone shifts
+              const parseDateSafely = (dateStr: string) => {
+                if (!dateStr) return new Date();
+                // Add noon time component to avoid UTC midnight timezone issues
+                return new Date(dateStr + 'T12:00:00');
+              };
+              
+              const dateA = parseDateSafely((a.date as any)?.value ?? a.date);
+              const dateB = parseDateSafely((b.date as any)?.value ?? b.date);
               if (isNaN(dateA.getTime())) return 1;
               if (isNaN(dateB.getTime())) return -1;
               return dateA.getTime() - dateB.getTime();
@@ -157,8 +164,13 @@ export default function Dashboard() {
             
             const last7Days = sortedData?.slice(-7);
             if (last7Days && last7Days.length > 0) {
-              displayStartDate = new Date((last7Days[0].date as any)?.value ?? last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
-              displayEndDate = new Date((last7Days[last7Days.length - 1].date as any)?.value ?? last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+              const parseDateSafely = (dateStr: string) => {
+                if (!dateStr) return new Date();
+                return new Date(dateStr + 'T12:00:00');
+              };
+              
+              displayStartDate = parseDateSafely((last7Days[0].date as any)?.value ?? last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+              displayEndDate = parseDateSafely((last7Days[last7Days.length - 1].date as any)?.value ?? last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
             }
           }
           

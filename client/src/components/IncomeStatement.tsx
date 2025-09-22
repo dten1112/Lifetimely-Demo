@@ -63,7 +63,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                     // Handle BigQuery date format which comes as {value: "2025-09-22"} or direct string
                     const dateValue = (row.date as any)?.value || row.date;
                     const formattedDate = typeof dateValue === 'string' ? 
-                      new Date(dateValue).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 
+                      new Date(dateValue + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 
                       'Invalid Date';
                     
                     return (
