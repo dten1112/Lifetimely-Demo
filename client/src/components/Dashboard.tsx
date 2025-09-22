@@ -328,7 +328,7 @@ export default function Dashboard() {
       <div className="p-6 space-y-6">
         {/* Metric Cards - with custom date range filtering */}
         {(() => {
-          const calculateCustomMetrics = (filteredData: any[] | undefined) => {
+          const calculateCustomMetrics = (filteredData: any[] | undefined, comparisonData?: any[] | undefined) => {
             if (!filteredData || filteredData.length === 0) {
               return {
                 totalSales: { title: "Total Sales", value: "$0", change: "0%", changeType: "neutral" as const },
@@ -346,36 +346,80 @@ export default function Dashboard() {
 
             const formatValue = (value: number) => `$${value.toLocaleString()}`;
             
+            // Calculate comparison metrics if comparison period is provided
+            let comparisonMetrics = null;
+            if (comparisonData && comparisonData.length > 0) {
+              const compTotalSales = comparisonData.reduce((sum, item) => sum + (item.totalSales || 0), 0);
+              const compMarketingCosts = comparisonData.reduce((sum, item) => sum + (item.marketingCosts || 0), 0);
+              const compCogs = comparisonData.reduce((sum, item) => sum + (item.cogs || 0), 0);
+              const compNetProfit = comparisonData.reduce((sum, item) => sum + (item.netProfit || 0), 0);
+              
+              comparisonMetrics = {
+                totalSales: compTotalSales,
+                marketingCosts: compMarketingCosts,
+                cogs: compCogs,
+                netProfit: compNetProfit
+              };
+            }
+
+            // Function to calculate percentage change and determine change type
+            const calculateChange = (current: number, previous?: number) => {
+              if (previous === undefined || previous === 0) {
+                return { change: "Custom Range", changeType: "neutral" as const };
+              }
+              
+              const percentChange = ((current - previous) / previous) * 100;
+              const formattedChange = `${percentChange >= 0 ? '+' : ''}${percentChange.toFixed(1)}%`;
+              
+              let changeType: "positive" | "negative" | "neutral";
+              if (percentChange > 0) {
+                changeType = "positive";
+              } else if (percentChange < 0) {
+                changeType = "negative";
+              } else {
+                changeType = "neutral";
+              }
+              
+              return { change: formattedChange, changeType };
+            };
+
+            const salesChange = calculateChange(totalSales, comparisonMetrics?.totalSales);
+            const marketingChange = calculateChange(marketingCosts, comparisonMetrics?.marketingCosts);
+            const cogsChange = calculateChange(cogs, comparisonMetrics?.cogs);
+            const profitChange = calculateChange(netProfit, comparisonMetrics?.netProfit);
+            
             return {
               totalSales: { 
                 title: "Total Sales", 
                 value: formatValue(totalSales), 
-                change: "Custom Range", 
-                changeType: "neutral" as const 
+                change: salesChange.change,
+                changeType: salesChange.changeType
               },
               marketingCosts: { 
                 title: "Marketing Costs", 
                 value: formatValue(marketingCosts), 
-                change: "Custom Range", 
-                changeType: "neutral" as const 
+                change: marketingChange.change,
+                changeType: marketingChange.changeType
               },
               cogs: { 
                 title: "COGS", 
                 value: formatValue(cogs), 
-                change: "Custom Range", 
-                changeType: "neutral" as const 
+                change: cogsChange.change,
+                changeType: cogsChange.changeType
               },
               netProfit: { 
                 title: "Net Profit", 
                 value: formatValue(netProfit), 
-                change: "Custom Range", 
-                changeType: netProfit >= 0 ? "positive" as const : "negative" as const 
+                change: profitChange.change,
+                changeType: profitChange.changeType
               }
             };
           };
 
           // Get filtered data for custom metrics calculation
           let filteredData: any[] | undefined;
+          let comparisonFilteredData: any[] | undefined;
+          
           if (isCustomRange && customDateRange) {
             const sortedData = dashboardData?.data?.chartData ? 
               [...dashboardData.data.chartData].sort((a, b) => {
@@ -386,6 +430,7 @@ export default function Dashboard() {
                 return dateA.getTime() - dateB.getTime();
               }) : undefined;
 
+            // Filter main period data
             filteredData = sortedData?.filter(item => {
               const itemDate = new Date((item.date as any)?.value ?? item.date);
               if (isNaN(itemDate.getTime())) return false;
@@ -396,10 +441,24 @@ export default function Dashboard() {
               
               return compareDate >= rangeStart && compareDate <= rangeEnd;
             });
+
+            // Filter comparison period data if comparison date range is set
+            if (comparisonDateRange) {
+              comparisonFilteredData = sortedData?.filter(item => {
+                const itemDate = new Date((item.date as any)?.value ?? item.date);
+                if (isNaN(itemDate.getTime())) return false;
+                
+                const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+                const rangeStart = new Date(comparisonDateRange.start.getFullYear(), comparisonDateRange.start.getMonth(), comparisonDateRange.start.getDate());
+                const rangeEnd = new Date(comparisonDateRange.end.getFullYear(), comparisonDateRange.end.getMonth(), comparisonDateRange.end.getDate());
+                
+                return compareDate >= rangeStart && compareDate <= rangeEnd;
+              });
+            }
           }
 
           const metricsToShow = isCustomRange && customDateRange ? 
-            calculateCustomMetrics(filteredData) : 
+            calculateCustomMetrics(filteredData, comparisonFilteredData) : 
             dashboardData?.data?.metrics;
 
           return (
