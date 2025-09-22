@@ -16,6 +16,42 @@ export default function Dashboard() {
   const [lastManualRefresh, setLastManualRefresh] = useState(new Date());
   const [customDateRange, setCustomDateRange] = useState<{start: Date, end: Date} | null>(null);
   const [isCustomRange, setIsCustomRange] = useState(false);
+
+  // Calculate next refresh time aligned to EST 15-minute intervals starting from 3:00 PM
+  const getNextRefreshInterval = () => {
+    const now = new Date();
+    const estNow = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
+    
+    // Get today's 3:00 PM EST
+    const today3PM = new Date(estNow);
+    today3PM.setHours(15, 0, 0, 0);
+    
+    // Check if scheduler has started (using localStorage)
+    const schedulerStarted = localStorage.getItem('dashboard-scheduler-started') === 'true';
+    
+    // If scheduler hasn't started and it's before 3:00 PM EST today, wait until 3:00 PM
+    if (!schedulerStarted && estNow < today3PM) {
+      const msUntil3PM = today3PM.getTime() - estNow.getTime();
+      return Math.max(msUntil3PM, 1000); // At least 1 second
+    }
+    
+    // Mark scheduler as started if we've reached 3:00 PM
+    if (!schedulerStarted && estNow >= today3PM) {
+      localStorage.setItem('dashboard-scheduler-started', 'true');
+    }
+    
+    // Calculate next 15-minute interval continuously (after initial 3:00 PM start)
+    const currentMinutes = estNow.getMinutes();
+    const minutesToAdd = (15 - (currentMinutes % 15)) % 15;
+    const minutesToNext = minutesToAdd === 0 ? 15 : minutesToAdd;
+    
+    // Create next refresh time
+    const nextRefresh = new Date(estNow);
+    nextRefresh.setMinutes(currentMinutes + minutesToNext, 0, 0); // Reset seconds and milliseconds
+    
+    const msUntilNext = nextRefresh.getTime() - estNow.getTime();
+    return Math.max(msUntilNext, 1000); // At least 1 second
+  };
   
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
@@ -27,7 +63,20 @@ export default function Dashboard() {
     return periodMap[displayPeriod] || 'daily';
   };
 
-  // Fetch dashboard data
+  // Check if we should enable queries (wait until 3:00 PM EST on first day)
+  const shouldEnableQuery = () => {
+    const schedulerStarted = localStorage.getItem('dashboard-scheduler-started') === 'true';
+    if (schedulerStarted) return true;
+    
+    const now = new Date();
+    const estNow = new Date(now.toLocaleString("en-US", {timeZone: "America/New_York"}));
+    const today3PM = new Date(estNow);
+    today3PM.setHours(15, 0, 0, 0);
+    
+    return estNow >= today3PM;
+  };
+
+  // Fetch dashboard data with EST-aligned 15-minute refresh schedule
   const { 
     data: dashboardData, 
     error: dashboardError, 
@@ -36,7 +85,8 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['/api/dashboard', selectedPeriod],
     queryFn: () => getDashboardData(getPeriodKey(selectedPeriod)),
-    refetchInterval: 15 * 60 * 1000, // Auto-refresh every 15 minutes
+    enabled: shouldEnableQuery(),
+    refetchInterval: getNextRefreshInterval,
     retry: 3,
   });
 
@@ -72,7 +122,9 @@ export default function Dashboard() {
     return date.toLocaleTimeString('en-US', { 
       hour: '2-digit', 
       minute: '2-digit',
-      hour12: true 
+      hour12: true,
+      timeZone: 'America/New_York',
+      timeZoneName: 'short'
     });
   };
 
