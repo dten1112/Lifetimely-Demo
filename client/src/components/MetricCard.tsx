@@ -5,12 +5,37 @@ interface MetricCardProps {
   title: string;
   value: string;
   change: string;
-  changeType: "increase" | "decrease";
+  changeType: "positive" | "negative" | "neutral";
   icon?: React.ReactNode;
 }
 
 export default function MetricCard({ title, value, change, changeType, icon }: MetricCardProps) {
-  const isPositive = changeType === "increase";
+  const getIconAndColor = () => {
+    switch (changeType) {
+      case "positive":
+        return {
+          icon: <TrendingUp className="w-4 h-4 text-chart-5" />,
+          textColor: "text-chart-5"
+        };
+      case "negative":
+        return {
+          icon: <TrendingDown className="w-4 h-4 text-destructive" />,
+          textColor: "text-destructive"
+        };
+      case "neutral":
+        return {
+          icon: <Info className="w-4 h-4 text-muted-foreground" />,
+          textColor: "text-muted-foreground"
+        };
+      default:
+        return {
+          icon: <Info className="w-4 h-4 text-muted-foreground" />,
+          textColor: "text-muted-foreground"
+        };
+    }
+  };
+
+  const { icon: changeIcon, textColor } = getIconAndColor();
   
   return (
     <Card className="hover-elevate">
@@ -27,13 +52,9 @@ export default function MetricCard({ title, value, change, changeType, icon }: M
           {value}
         </div>
         <div className="flex items-center gap-1 mt-1">
-          {isPositive ? (
-            <TrendingUp className="w-4 h-4 text-chart-5" />
-          ) : (
-            <TrendingDown className="w-4 h-4 text-destructive" />
-          )}
+          {changeIcon}
           <span 
-            className={`text-sm font-medium ${isPositive ? 'text-chart-5' : 'text-destructive'}`}
+            className={`text-sm font-medium ${textColor}`}
             data-testid={`text-change-${title.toLowerCase().replace(/\s+/g, '-')}`}
           >
             {change}

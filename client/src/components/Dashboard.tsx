@@ -363,9 +363,10 @@ export default function Dashboard() {
             }
 
             // Function to calculate percentage change and determine change type
-            const calculateChange = (current: number, previous?: number) => {
+            const calculateChange = (current: number, previous?: number, isExpenseMetric: boolean = false) => {
+              // If no comparison data available
               if (previous === undefined || previous === 0) {
-                return { change: "Custom Range", changeType: "neutral" as const };
+                return { change: comparisonData ? "N/A" : "Custom Range", changeType: "neutral" as const };
               }
               
               const percentChange = ((current - previous) / previous) * 100;
@@ -373,9 +374,11 @@ export default function Dashboard() {
               
               let changeType: "positive" | "negative" | "neutral";
               if (percentChange > 0) {
-                changeType = "positive";
+                // For expense metrics (costs), increases are bad (negative), decreases are good (positive)
+                changeType = isExpenseMetric ? "negative" : "positive";
               } else if (percentChange < 0) {
-                changeType = "negative";
+                // For expense metrics (costs), decreases are good (positive), increases are bad (negative)
+                changeType = isExpenseMetric ? "positive" : "negative";
               } else {
                 changeType = "neutral";
               }
@@ -383,10 +386,20 @@ export default function Dashboard() {
               return { change: formattedChange, changeType };
             };
 
-            const salesChange = calculateChange(totalSales, comparisonMetrics?.totalSales);
-            const marketingChange = calculateChange(marketingCosts, comparisonMetrics?.marketingCosts);
-            const cogsChange = calculateChange(cogs, comparisonMetrics?.cogs);
-            const profitChange = calculateChange(netProfit, comparisonMetrics?.netProfit);
+            // Debug logging for comparison
+            console.log('Comparison Debug:', {
+              comparisonDateRange: !!comparisonDateRange,
+              comparisonFilteredDataLength: comparisonFilteredData?.length || 0,
+              comparisonMetrics,
+              totalSales,
+              marketingCosts,
+              sampleComparisonData: comparisonFilteredData?.slice(0, 2)
+            });
+
+            const salesChange = calculateChange(totalSales, comparisonMetrics?.totalSales, false);
+            const marketingChange = calculateChange(marketingCosts, comparisonMetrics?.marketingCosts, true);
+            const cogsChange = calculateChange(cogs, comparisonMetrics?.cogs, true);
+            const profitChange = calculateChange(netProfit, comparisonMetrics?.netProfit, false);
             
             return {
               totalSales: { 
@@ -443,8 +456,30 @@ export default function Dashboard() {
             });
 
             // Filter comparison period data if comparison date range is set
-            if (comparisonDateRange) {
-              comparisonFilteredData = sortedData?.filter(item => {
+            if (comparisonDateRange && sortedData) {
+              comparisonFilteredData = sortedData.filter(item => {
+                const itemDate = new Date((item.date as any)?.value ?? item.date);
+                if (isNaN(itemDate.getTime())) return false;
+                
+                const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+                const rangeStart = new Date(comparisonDateRange.start.getFullYear(), comparisonDateRange.start.getMonth(), comparisonDateRange.start.getDate());
+                const rangeEnd = new Date(comparisonDateRange.end.getFullYear(), comparisonDateRange.end.getMonth(), comparisonDateRange.end.getDate());
+                
+                return compareDate >= rangeStart && compareDate <= rangeEnd;
+              });
+            }
+          } else {
+            // For non-custom ranges, also support comparison if comparison date range is set
+            if (comparisonDateRange && dashboardData?.data?.chartData) {
+              const sortedData = [...dashboardData.data.chartData].sort((a, b) => {
+                const dateA = new Date((a.date as any)?.value ?? a.date);
+                const dateB = new Date((b.date as any)?.value ?? b.date);
+                if (isNaN(dateA.getTime())) return 1;
+                if (isNaN(dateB.getTime())) return -1;
+                return dateA.getTime() - dateB.getTime();
+              });
+
+              comparisonFilteredData = sortedData.filter(item => {
                 const itemDate = new Date((item.date as any)?.value ?? item.date);
                 if (isNaN(itemDate.getTime())) return false;
                 
@@ -457,9 +492,11 @@ export default function Dashboard() {
             }
           }
 
-          const metricsToShow = isCustomRange && customDateRange ? 
+          const metricsToShow = (isCustomRange && customDateRange) ? 
             calculateCustomMetrics(filteredData, comparisonFilteredData) : 
-            dashboardData?.data?.metrics;
+            (comparisonDateRange ? 
+              calculateCustomMetrics(dashboardData?.data?.chartData?.slice(-7), comparisonFilteredData) :
+              dashboardData?.data?.metrics);
 
           return (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
