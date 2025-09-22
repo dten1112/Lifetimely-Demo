@@ -16,6 +16,7 @@ export default function Dashboard() {
   const [customDateRange, setCustomDateRange] = useState<{start: Date, end: Date} | null>(null);
   const [isCustomRange, setIsCustomRange] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
@@ -62,6 +63,92 @@ export default function Dashboard() {
       // Add a slight delay to ensure the animation is visible
       setTimeout(() => setIsManualRefreshing(false), 300);
     }
+  };
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      // Get the current data being displayed
+      const dataToExport = isCustomRange && customDateRange ? 
+        getFilteredData() : 
+        dashboardData?.data?.chartData?.slice(-7);
+
+      if (!dataToExport || dataToExport.length === 0) {
+        console.error('No data available for export');
+        return;
+      }
+
+      // Generate CSV content
+      const headers = ['Date', 'Total Sales', 'Marketing Costs', 'COGS', 'Net Profit'];
+      const csvData = [headers.join(',')];
+      
+      dataToExport.forEach(row => {
+        const dateValue = (row.date as any)?.value || row.date;
+        const formattedDate = new Date(dateValue + 'T12:00:00').toLocaleDateString('en-US');
+        const csvRow = [
+          formattedDate,
+          row.totalSales || 0,
+          row.marketingCosts || 0,
+          row.cogs || 0,
+          row.netProfit || 0
+        ].join(',');
+        csvData.push(csvRow);
+      });
+
+      // Create and download file
+      const csvContent = csvData.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      
+      const dateRange = isCustomRange && customDateRange ?
+        `${customDateRange.start.toISOString().split('T')[0]}_to_${customDateRange.end.toISOString().split('T')[0]}` :
+        `last_7_days`;
+        
+      link.href = url;
+      link.download = `business_metrics_${dateRange}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      console.log('Export completed successfully');
+    } catch (error) {
+      console.error('Export failed:', error);
+    } finally {
+      // Add delay to show animation
+      setTimeout(() => setIsExporting(false), 500);
+    }
+  };
+
+  // Helper function to get filtered data
+  const getFilteredData = () => {
+    if (!dashboardData?.data?.chartData) return [];
+    
+    let filteredData = [...dashboardData.data.chartData].sort((a, b) => {
+      const dateA = new Date((a.date as any)?.value ?? a.date);
+      const dateB = new Date((b.date as any)?.value ?? b.date);
+      if (isNaN(dateA.getTime())) return 1;
+      if (isNaN(dateB.getTime())) return -1;
+      return dateA.getTime() - dateB.getTime();
+    });
+
+    if (isCustomRange && customDateRange) {
+      filteredData = filteredData.filter(item => {
+        const itemDate = new Date((item.date as any)?.value ?? item.date);
+        if (isNaN(itemDate.getTime())) return false;
+        
+        const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+        const rangeStart = new Date(customDateRange.start.getFullYear(), customDateRange.start.getMonth(), customDateRange.start.getDate());
+        const rangeEnd = new Date(customDateRange.end.getFullYear(), customDateRange.end.getMonth(), customDateRange.end.getDate());
+        
+        return compareDate >= rangeStart && compareDate <= rangeEnd;
+      });
+    } else {
+      filteredData = filteredData.slice(-7);
+    }
+    
+    return filteredData;
   };
 
   const handlePeriodChange = (period: string) => {
@@ -136,9 +223,16 @@ export default function Dashboard() {
               <RefreshCw className={`w-4 h-4 ${isManualRefreshing ? 'animate-spin' : ''} transition-transform duration-200`} />
               {isManualRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <Button variant="outline" size="sm" data-testid="button-export" className="gap-2">
-              <Download className="w-4 h-4" />
-              Export
+            <Button 
+              variant={isExporting ? "default" : "outline"}
+              size="sm" 
+              onClick={handleExport}
+              disabled={isExporting || isDashboardLoading || !dashboardData?.data?.chartData}
+              data-testid="button-export" 
+              className="gap-2 transition-all duration-200"
+            >
+              <Download className={`w-4 h-4 ${isExporting ? 'animate-pulse' : ''} transition-all duration-200`} />
+              {isExporting ? 'Exporting...' : 'Export'}
             </Button>
             <Button variant="outline" size="sm" data-testid="button-settings">
               <Settings className="w-4 h-4" />
