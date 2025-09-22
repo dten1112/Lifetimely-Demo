@@ -1,0 +1,72 @@
+BigQuery Table: gtm-p3gj3zzk-nthlo.lifetimely_demo.daily_summary
+================================================================
+
+Complete Field Schema (46 fields)
+----------------------------------
+
+Field Name                          Data Type    Description
+-----------------------------------------------------------------
+date                                DATE         Primary key (YYYY-MM-DD)
+account_name                        STRING       Account identifier
+day_of_year                         INT64        Day number (1-365)
+day_of_week                         INT64        Weekday (0=Sunday)
+month                               INT64        Month number (1-12)
+year                                INT64        Year (e.g., 2025)
+revenue_current                     NUMERIC      Daily revenue
+orders_current                      INT64        Daily order count
+aov_current                         NUMERIC      Average order value
+cogs_current                        NUMERIC      Cost of goods sold
+gross_profit_current                NUMERIC      Gross profit
+gross_margin                        NUMERIC      Gross margin ratio
+operating_income                    NUMERIC      Operating income
+operating_margin                    NUMERIC      Operating margin ratio
+net_profit                          NUMERIC      Net profit
+net_margin                          NUMERIC      Net margin ratio
+marketing_spend_current             NUMERIC      Total marketing spend
+marketing_pct_of_revenue            NUMERIC      Marketing as % of revenue
+google_spend                        NUMERIC      Google Ads spend
+google_conversions                  NUMERIC      Google conversions count
+google_conversion_value             NUMERIC      Google conversion value
+google_cost_per_conversion          NUMERIC      Google CPC
+google_roas                         NUMERIC      Google ROAS
+google_pct_of_total_spend           NUMERIC      Google % of spend
+meta_spend                          NUMERIC      Meta Ads spend
+meta_conversions                    NUMERIC      Meta conversions count
+meta_conversion_value               NUMERIC      Meta conversion value
+meta_cost_per_conversion            NUMERIC      Meta CPC
+meta_roas                           NUMERIC      Meta ROAS
+meta_pct_of_total_spend             NUMERIC      Meta % of spend
+new_customer_revenue                NUMERIC      New customer revenue
+new_customer_orders                 INT64        New customer orders
+new_customer_pct_revenue            NUMERIC      New customer % revenue
+new_customer_pct_orders             NUMERIC      New customer % orders
+new_customer_cac                    NUMERIC      New customer CAC
+new_customer_mer                    NUMERIC      New customer MER
+returning_customer_revenue          NUMERIC      Returning customer revenue
+returning_customer_orders           INT64        Returning customer orders
+returning_customer_pct_revenue      NUMERIC      Returning customer % revenue
+blended_cac                         NUMERIC      Blended CAC
+blended_mer                         NUMERIC      Blended MER
+blended_roas                        NUMERIC      Blended ROAS
+total_conversions                   NUMERIC      Total conversions
+total_conversion_value              NUMERIC      Total conversion value
+total_cost_per_conversion           NUMERIC      Total CPC
+created_at                          TIMESTAMP    Record creation time
+
+Table Details
+-------------
+Project: gtm-p3gj3zzk-nthlo
+Dataset: lifetimely_demo
+Table: daily_summary
+Primary Key: date
+Operation: MERGE (UPSERT)
+
+Data Type Summary
+-----------------
+- DATE: 1 field (date)
+- STRING: 1 field (account_name)  
+- INT64: 8 fields (day/month/year metadata, order counts)
+- NUMERIC: 36 fields (all monetary values, ratios, metrics)
+- TIMESTAMP: 1 field (created_at)
+
+Total: 46 fields

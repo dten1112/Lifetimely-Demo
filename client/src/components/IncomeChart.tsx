@@ -3,19 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { BarChart3, TrendingUp, Eye } from "lucide-react";
-
-// TODO: remove mock functionality - replace with real data from Google Sheets
-const mockChartData = [
-  { date: "04/01/24", totalSales: 14680, marketing: 2300, cogs: 4667, netProfit: 7713 },
-  { date: "04/08/24", totalSales: 15538, marketing: 3866, cogs: 5390, netProfit: 6282 },
-  { date: "04/15/24", totalSales: 16109, marketing: 1692, cogs: 5088, netProfit: 9329 },
-  { date: "04/22/24", totalSales: 14076, marketing: 2359, cogs: 4826, netProfit: 6891 },
-  { date: "04/29/24", totalSales: 11878, marketing: 1440, cogs: 3902, netProfit: 6536 },
-  { date: "05/06/24", totalSales: 14622, marketing: 1776, cogs: 3840, netProfit: 9006 },
-  { date: "05/13/24", totalSales: 16820, marketing: 2800, cogs: 5109, netProfit: 8911 },
-  { date: "05/20/24", totalSales: 19234, marketing: 2100, cogs: 4890, netProfit: 12244 },
-  { date: "05/27/24", totalSales: 20145, marketing: 2450, cogs: 5678, netProfit: 12017 }
-];
+import { BusinessMetrics } from "@shared/schema";
 
 interface TooltipProps {
   active?: boolean;
@@ -61,7 +49,12 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   return null;
 };
 
-export default function IncomeChart() {
+interface IncomeChartProps {
+  data?: BusinessMetrics[];
+  loading?: boolean;
+}
+
+export default function IncomeChart({ data, loading = false }: IncomeChartProps) {
   return (
     <Card>
       <CardHeader className="pb-4">
@@ -113,48 +106,58 @@ export default function IncomeChart() {
       </CardHeader>
       <CardContent>
         <div className="h-80 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={mockChartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
-              <XAxis 
-                dataKey="date" 
-                axisLine={false} 
-                tickLine={false}
-                tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-              />
-              <YAxis 
-                axisLine={false} 
-                tickLine={false}
-                tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                tickFormatter={(value) => `$${value.toLocaleString()}`}
-              />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar 
-                dataKey="totalSales" 
-                fill="hsl(var(--chart-1))" 
-                name="Total Sales"
-                radius={[2, 2, 0, 0]}
-              />
-              <Bar 
-                dataKey="marketing" 
-                fill="hsl(var(--chart-2))" 
-                name="Marketing"
-                radius={[2, 2, 0, 0]}
-              />
-              <Bar 
-                dataKey="cogs" 
-                fill="hsl(var(--chart-3))" 
-                name="COGS"
-                radius={[2, 2, 0, 0]}
-              />
-              <Bar 
-                dataKey="netProfit" 
-                fill="hsl(var(--chart-4))" 
-                name="Net Profit"
-                radius={[2, 2, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          {loading ? (
+            <div className="h-full bg-muted/20 rounded-lg animate-pulse flex items-center justify-center">
+              <span className="text-muted-foreground">Loading chart data...</span>
+            </div>
+          ) : data && data.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                <XAxis 
+                  dataKey="date" 
+                  axisLine={false} 
+                  tickLine={false}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                />
+                <YAxis 
+                  axisLine={false} 
+                  tickLine={false}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
+                  tickFormatter={(value) => `$${value.toLocaleString()}`}
+                />
+                <Tooltip content={<CustomTooltip />} />
+                <Bar 
+                  dataKey="totalSales" 
+                  fill="hsl(var(--chart-1))" 
+                  name="Total Sales"
+                  radius={[2, 2, 0, 0]}
+                />
+                <Bar 
+                  dataKey="marketingCosts" 
+                  fill="hsl(var(--chart-2))" 
+                  name="Marketing"
+                  radius={[2, 2, 0, 0]}
+                />
+                <Bar 
+                  dataKey="cogs" 
+                  fill="hsl(var(--chart-3))" 
+                  name="COGS"
+                  radius={[2, 2, 0, 0]}
+                />
+                <Bar 
+                  dataKey="netProfit" 
+                  fill="hsl(var(--chart-4))" 
+                  name="Net Profit"
+                  radius={[2, 2, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full border-2 border-dashed border-muted rounded-lg flex items-center justify-center">
+              <span className="text-muted-foreground">No chart data available</span>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

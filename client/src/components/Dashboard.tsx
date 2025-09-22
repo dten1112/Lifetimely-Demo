@@ -1,42 +1,61 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import MetricCard from "./MetricCard";
 import TimePeriodSelector from "./TimePeriodSelector";
 import IncomeChart from "./IncomeChart";
 import IncomeStatement from "./IncomeStatement";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Download, Settings } from "lucide-react";
-
-// TODO: remove mock functionality - replace with real Google Sheets integration
-const mockMetrics = {
-  totalSales: { value: "$166,539", change: "+23.5%", changeType: "increase" as const },
-  marketingCosts: { value: "$12,786", change: "-8%", changeType: "decrease" as const },
-  cogs: { value: "$36,109", change: "+4.7%", changeType: "increase" as const },
-  netProfit: { value: "$84,989", change: "+16.4%", changeType: "increase" as const }
-};
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { RefreshCw, Download, Settings, AlertCircle } from "lucide-react";
+import { getDashboardData, testConnection } from "@/lib/api";
+import { DashboardData } from "@shared/schema";
 
 export default function Dashboard() {
-  const [selectedPeriod, setSelectedPeriod] = useState("Week");
-  const [lastUpdated, setLastUpdated] = useState(new Date());
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [selectedPeriod, setSelectedPeriod] = useState("daily");
+  const [lastManualRefresh, setLastManualRefresh] = useState(new Date());
   
-  // TODO: remove mock functionality - implement real auto-refresh with Google Sheets
-  useEffect(() => {
-    const refreshInterval = setInterval(() => {
-      setLastUpdated(new Date());
-      console.log('Auto-refreshing dashboard data...');
-    }, 15 * 60 * 1000); // 15 minutes
-    
-    return () => clearInterval(refreshInterval);
-  }, []);
+  // Map display period to API period
+  const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
+    const periodMap: Record<string, 'daily' | 'weekly' | 'monthly'> = {
+      'Day': 'daily',
+      'Week': 'weekly', 
+      'Month': 'monthly'
+    };
+    return periodMap[displayPeriod] || 'daily';
+  };
+
+  // Fetch dashboard data
+  const { 
+    data: dashboardData, 
+    error: dashboardError, 
+    isLoading: isDashboardLoading,
+    refetch: refetchDashboard 
+  } = useQuery({
+    queryKey: ['/api/dashboard', selectedPeriod],
+    queryFn: () => getDashboardData(getPeriodKey(selectedPeriod)),
+    refetchInterval: 15 * 60 * 1000, // Auto-refresh every 15 minutes
+    retry: 3,
+  });
+
+  // Test connection on mount
+  const { 
+    data: connectionTest,
+    error: connectionError 
+  } = useQuery({
+    queryKey: ['/api/test-connection'],
+    queryFn: testConnection,
+    retry: 2,
+  });
   
   const handleManualRefresh = async () => {
-    setIsRefreshing(true);
-    // TODO: replace with real API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setLastUpdated(new Date());
-    setIsRefreshing(false);
+    setLastManualRefresh(new Date());
+    await refetchDashboard();
     console.log('Manual refresh completed');
+  };
+
+  const handlePeriodChange = (period: string) => {
+    setSelectedPeriod(getPeriodKey(period));
   };
   
   const formatTime = (date: Date) => {
@@ -46,6 +65,26 @@ export default function Dashboard() {
       hour12: true 
     });
   };
+
+  // Show connection error if BigQuery is not connected
+  if (connectionError) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Alert className="max-w-md">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Connection Error:</strong> {connectionError.error || 'Failed to connect to BigQuery'}
+            {connectionError.details && (
+              <div className="mt-2 text-sm text-muted-foreground">{connectionError.details}</div>
+            )}
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  const lastUpdated = dashboardData?.data?.lastUpdated ? 
+    new Date(dashboardData.data.lastUpdated) : lastManualRefresh;
   
   return (
     <div className="min-h-screen bg-background">
@@ -55,9 +94,12 @@ export default function Dashboard() {
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">Business Metrics Dashboard</h1>
             <Badge variant="secondary" className="gap-2">
-              <div className="w-2 h-2 bg-chart-5 rounded-full animate-pulse"></div>
+              <div className={`w-2 h-2 rounded-full ${
+                isDashboardLoading ? 'bg-yellow-500 animate-pulse' : 
+                dashboardError ? 'bg-red-500' : 'bg-chart-5'
+              }`}></div>
               <span className="text-xs" data-testid="text-last-updated">
-                Updated {formatTime(lastUpdated)}
+                {isDashboardLoading ? 'Loading...' : `Updated ${formatTime(lastUpdated)}`}
               </span>
             </Badge>
           </div>
@@ -66,11 +108,11 @@ export default function Dashboard() {
               variant="outline" 
               size="sm"
               onClick={handleManualRefresh}
-              disabled={isRefreshing}
+              disabled={isDashboardLoading}
               data-testid="button-refresh"
               className="gap-2"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isDashboardLoading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
             <Button variant="outline" size="sm" data-testid="button-export" className="gap-2">
@@ -85,8 +127,8 @@ export default function Dashboard() {
         
         {/* Time Period Selector */}
         <TimePeriodSelector 
-          selectedPeriod={selectedPeriod}
-          onPeriodChange={setSelectedPeriod}
+          selectedPeriod={selectedPeriod === 'daily' ? 'Day' : selectedPeriod === 'weekly' ? 'Week' : 'Month'}
+          onPeriodChange={handlePeriodChange}
           startDate="04/01/2024"
           endDate="05/31/2024"
           compareStartDate="02/01/2024"
@@ -94,41 +136,70 @@ export default function Dashboard() {
         />
       </div>
       
+      {/* Error Alert */}
+      {dashboardError && (
+        <div className="p-6">
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Data Error:</strong> {dashboardError.error || 'Failed to fetch dashboard data'}
+              {dashboardError.details && (
+                <div className="mt-2 text-sm text-muted-foreground">{dashboardError.details}</div>
+              )}
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+      
       {/* Main Content */}
       <div className="p-6 space-y-6">
         {/* Metric Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <MetricCard 
-            title="Total Sales"
-            value={mockMetrics.totalSales.value}
-            change={mockMetrics.totalSales.change}
-            changeType={mockMetrics.totalSales.changeType}
-          />
-          <MetricCard 
-            title="Marketing Costs"
-            value={mockMetrics.marketingCosts.value}
-            change={mockMetrics.marketingCosts.change}
-            changeType={mockMetrics.marketingCosts.changeType}
-          />
-          <MetricCard 
-            title="Cost of Goods Sold"
-            value={mockMetrics.cogs.value}
-            change={mockMetrics.cogs.change}
-            changeType={mockMetrics.cogs.changeType}
-          />
-          <MetricCard 
-            title="Net Profit"
-            value={mockMetrics.netProfit.value}
-            change={mockMetrics.netProfit.change}
-            changeType={mockMetrics.netProfit.changeType}
-          />
+          {isDashboardLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-24 bg-card rounded-lg animate-pulse" />
+            ))
+          ) : dashboardData?.data ? (
+            <>
+              <MetricCard 
+                title={dashboardData.data.metrics.totalSales.title}
+                value={dashboardData.data.metrics.totalSales.value}
+                change={dashboardData.data.metrics.totalSales.change}
+                changeType={dashboardData.data.metrics.totalSales.changeType}
+              />
+              <MetricCard 
+                title={dashboardData.data.metrics.marketingCosts.title}
+                value={dashboardData.data.metrics.marketingCosts.value}
+                change={dashboardData.data.metrics.marketingCosts.change}
+                changeType={dashboardData.data.metrics.marketingCosts.changeType}
+              />
+              <MetricCard 
+                title={dashboardData.data.metrics.cogs.title}
+                value={dashboardData.data.metrics.cogs.value}
+                change={dashboardData.data.metrics.cogs.change}
+                changeType={dashboardData.data.metrics.cogs.changeType}
+              />
+              <MetricCard 
+                title={dashboardData.data.metrics.netProfit.title}
+                value={dashboardData.data.metrics.netProfit.value}
+                change={dashboardData.data.metrics.netProfit.change}
+                changeType={dashboardData.data.metrics.netProfit.changeType}
+              />
+            </>
+          ) : null}
         </div>
         
         {/* Chart */}
-        <IncomeChart />
+        <IncomeChart 
+          data={dashboardData?.data?.chartData} 
+          loading={isDashboardLoading}
+        />
         
         {/* Income Statement */}
-        <IncomeStatement />
+        <IncomeStatement 
+          data={dashboardData?.data?.chartData}
+          loading={isDashboardLoading}
+        />
       </div>
     </div>
   );
