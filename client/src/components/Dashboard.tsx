@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState("Day");
   const [customDateRange, setCustomDateRange] = useState<{start: Date, end: Date} | null>(null);
   const [isCustomRange, setIsCustomRange] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
@@ -51,8 +52,16 @@ export default function Dashboard() {
   });
   
   const handleManualRefresh = async () => {
-    await refetchDashboard();
-    console.log('Manual refresh completed');
+    setIsManualRefreshing(true);
+    try {
+      await refetchDashboard();
+      console.log('Manual refresh completed');
+    } catch (error) {
+      console.error('Manual refresh failed:', error);
+    } finally {
+      // Add a slight delay to ensure the animation is visible
+      setTimeout(() => setIsManualRefreshing(false), 300);
+    }
   };
 
   const handlePeriodChange = (period: string) => {
@@ -117,15 +126,15 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-2">
             <Button 
-              variant="outline" 
+              variant={isManualRefreshing ? "default" : "outline"}
               size="sm"
               onClick={handleManualRefresh}
-              disabled={isDashboardLoading}
+              disabled={isManualRefreshing || isDashboardLoading}
               data-testid="button-refresh"
-              className="gap-2"
+              className="gap-2 transition-all duration-200"
             >
-              <RefreshCw className={`w-4 h-4 ${isDashboardLoading ? 'animate-spin' : ''}`} />
-              Refresh
+              <RefreshCw className={`w-4 h-4 ${isManualRefreshing ? 'animate-spin' : ''} transition-transform duration-200`} />
+              {isManualRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Button variant="outline" size="sm" data-testid="button-export" className="gap-2">
               <Download className="w-4 h-4" />
