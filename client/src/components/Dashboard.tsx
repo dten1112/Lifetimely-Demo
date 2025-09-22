@@ -12,7 +12,7 @@ import { getDashboardData, testConnection } from "@/lib/api";
 import { DashboardData } from "@shared/schema";
 
 export default function Dashboard() {
-  const [selectedPeriod, setSelectedPeriod] = useState("daily");
+  const [selectedPeriod, setSelectedPeriod] = useState("Day");
   const [lastManualRefresh, setLastManualRefresh] = useState(new Date());
   
   // Map display period to API period
@@ -55,7 +55,7 @@ export default function Dashboard() {
   };
 
   const handlePeriodChange = (period: string) => {
-    setSelectedPeriod(getPeriodKey(period));
+    setSelectedPeriod(period);
   };
   
   const formatTime = (date: Date) => {
@@ -126,14 +126,35 @@ export default function Dashboard() {
         </div>
         
         {/* Time Period Selector */}
-        <TimePeriodSelector 
-          selectedPeriod={selectedPeriod === 'daily' ? 'Day' : selectedPeriod === 'weekly' ? 'Week' : 'Month'}
-          onPeriodChange={handlePeriodChange}
-          startDate="04/01/2024"
-          endDate="05/31/2024"
-          compareStartDate="02/01/2024"
-          compareEndDate="03/29/2024"
-        />
+        {(() => {
+          // Calculate the actual date range being displayed
+          const sortedData = dashboardData?.data?.chartData?.slice()?.sort((a, b) => {
+            const dateA = new Date((a.date as any)?.value ?? a.date);
+            const dateB = new Date((b.date as any)?.value ?? b.date);
+            if (isNaN(dateA.getTime())) return 1;
+            if (isNaN(dateB.getTime())) return -1;
+            return dateA.getTime() - dateB.getTime();
+          });
+          
+          const last7Days = sortedData?.slice(-7);
+          const startDate = last7Days && last7Days.length > 0 ? 
+            new Date((last7Days[0].date as any)?.value ?? last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 
+            'Loading...';
+          const endDate = last7Days && last7Days.length > 0 ? 
+            new Date((last7Days[last7Days.length - 1].date as any)?.value ?? last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) :
+            'Loading...';
+          
+          return (
+            <TimePeriodSelector 
+              selectedPeriod={selectedPeriod}
+              onPeriodChange={handlePeriodChange}
+              startDate={startDate}
+              endDate={endDate}
+              compareStartDate=""
+              compareEndDate=""
+            />
+          );
+        })()}
       </div>
       
       {/* Error Alert */}

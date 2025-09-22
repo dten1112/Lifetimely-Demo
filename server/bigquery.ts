@@ -53,72 +53,92 @@ class BigQueryService {
   }
 
   async getLatestMetrics(period: 'daily' | 'weekly' | 'monthly'): Promise<any[]> {
-    const tableName = this.getTableName(period);
+    if (period === 'daily') {
+      const tableName = this.getTableName(period);
+      const query = `
+        SELECT *
+        FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
+        ORDER BY date DESC
+        LIMIT 30
+      `;
+
+      try {
+        const [rows] = await this.bigquery.query({
+          query,
+          location: 'US', // Adjust location as needed
+        });
+
+        return rows;
+      } catch (error) {
+        console.error(`Error querying ${period} metrics:`, error);
+        throw new Error(`Failed to fetch ${period} metrics from BigQuery`);
+      }
+    } else {
+      // Aggregate daily data for weekly/monthly views
+      return this.getAggregatedMetrics(period);
+    }
+  }
+
+  // Aggregate daily data into weekly or monthly periods
+  private async getAggregatedMetrics(period: 'weekly' | 'monthly'): Promise<any[]> {
+    const dateGrouping = period === 'weekly' 
+      ? 'DATE_TRUNC(date, WEEK)' 
+      : 'DATE_TRUNC(date, MONTH)';
     
     const query = `
-      SELECT *
-      FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
-      ORDER BY date DESC
-      LIMIT 30
+      WITH aggregated AS (
+        SELECT
+          ${dateGrouping} as date,
+          account_name,
+          SUM(CAST(revenue_current AS FLOAT64)) as revenue_current,
+          SUM(CAST(marketing_spend_current AS FLOAT64)) as marketing_spend_current,
+          SUM(CAST(cogs_current AS FLOAT64)) as cogs_current,
+          SUM(CAST(google_spend AS FLOAT64)) as google_spend,
+          SUM(CAST(meta_spend AS FLOAT64)) as meta_spend,
+          COUNT(*) as days_in_period,
+          -- Calculate derived metrics
+          SUM(CAST(revenue_current AS FLOAT64)) - SUM(CAST(cogs_current AS FLOAT64)) - SUM(CAST(marketing_spend_current AS FLOAT64)) as net_profit
+        FROM \`${this.projectId}.${this.datasetId}.daily_summary\`
+        WHERE date >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 MONTH)
+        GROUP BY ${dateGrouping}, account_name
+        ORDER BY date DESC
+        LIMIT 20
+      )
+      SELECT 
+        date,
+        account_name,
+        revenue_current,
+        marketing_spend_current,
+        cogs_current,
+        google_spend,
+        meta_spend,
+        net_profit,
+        days_in_period
+      FROM aggregated
     `;
-
+    
+    console.log(`Fetching aggregated ${period} metrics from daily data...`);
     try {
       const [rows] = await this.bigquery.query({
         query,
-        location: 'US', // Adjust location as needed
+        location: 'US',
       });
-
+      console.log(`Retrieved ${rows.length} aggregated ${period} records`);
       return rows;
     } catch (error) {
-      console.error(`Error querying ${period} metrics:`, error);
-      throw new Error(`Failed to fetch ${period} metrics from BigQuery`);
+      console.error(`Error aggregating ${period} metrics:`, error);
+      throw new Error(`Failed to aggregate ${period} metrics from daily data`);
     }
   }
 
   async getCurrentMetrics(period: 'daily' | 'weekly' | 'monthly'): Promise<any> {
-    const tableName = this.getTableName(period);
-    
-    const query = `
-      SELECT *
-      FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
-      ORDER BY date DESC
-      LIMIT 1
-    `;
-
-    try {
-      const [rows] = await this.bigquery.query({
-        query,
-        location: 'US',
-      });
-
-      return rows[0] || null;
-    } catch (error) {
-      console.error(`Error querying current ${period} metrics:`, error);
-      throw new Error(`Failed to fetch current ${period} metrics from BigQuery`);
-    }
+    const metrics = await this.getLatestMetrics(period);
+    return metrics[0] || null;
   }
 
   async getPreviousMetrics(period: 'daily' | 'weekly' | 'monthly'): Promise<any> {
-    const tableName = this.getTableName(period);
-    
-    const query = `
-      SELECT *
-      FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
-      ORDER BY date DESC
-      LIMIT 1 OFFSET 1
-    `;
-
-    try {
-      const [rows] = await this.bigquery.query({
-        query,
-        location: 'US',
-      });
-
-      return rows[0] || null;
-    } catch (error) {
-      console.error(`Error querying previous ${period} metrics:`, error);
-      throw new Error(`Failed to fetch previous ${period} metrics from BigQuery`);
-    }
+    const metrics = await this.getLatestMetrics(period);
+    return metrics[1] || null;
   }
 
   private getTableName(period: 'daily' | 'weekly' | 'monthly'): string {
