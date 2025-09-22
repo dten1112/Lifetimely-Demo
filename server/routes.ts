@@ -1,12 +1,47 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { bigQueryService } from "./bigquery";
 import { BusinessMetrics, MetricCard, DashboardData, businessMetricsSchema } from "@shared/schema";
 
+// Authentication middleware
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.session?.authenticated) {
+    return res.status(401).json({ error: "Authentication required" });
+  }
+  next();
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Test BigQuery connection
-  app.get("/api/test-connection", async (req, res) => {
+  // Authentication routes
+  app.post("/api/auth/login", (req: Request, res: Response) => {
+    const { password } = req.body;
+    const correctPassword = process.env.DASHBOARD_PASSWORD || "BizMetrics2025!";
+    
+    if (password === correctPassword) {
+      req.session.authenticated = true;
+      res.json({ success: true });
+    } else {
+      res.status(401).json({ error: "Invalid password" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    req.session.destroy((err) => {
+      if (err) {
+        res.status(500).json({ error: "Failed to logout" });
+      } else {
+        res.json({ success: true });
+      }
+    });
+  });
+
+  app.get("/api/auth/status", (req: Request, res: Response) => {
+    res.json({ authenticated: !!req.session?.authenticated });
+  });
+  
+  // Test BigQuery connection (protected)
+  app.get("/api/test-connection", requireAuth, async (req, res) => {
     try {
       const isConnected = await bigQueryService.testConnection();
       res.json({ connected: isConnected });
@@ -18,8 +53,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get dashboard data for a specific period
-  app.get("/api/dashboard/:period", async (req, res) => {
+  // Get dashboard data for a specific period (protected)
+  app.get("/api/dashboard/:period", requireAuth, async (req, res) => {
     try {
       const period = req.params.period as 'daily' | 'weekly' | 'monthly';
       
@@ -61,8 +96,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get raw metrics for a specific period
-  app.get("/api/metrics/:period", async (req, res) => {
+  // Get raw metrics for a specific period (protected)
+  app.get("/api/metrics/:period", requireAuth, async (req, res) => {
     try {
       const period = req.params.period as 'daily' | 'weekly' | 'monthly';
       
@@ -74,10 +109,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(data);
     } catch (error) {
       console.error(`Error fetching ${req.params.period} metrics:`, error);
-      res.status(500).json({ 
-        error: "Failed to fetch metrics",
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
+      
+      // Handle missing table errors gracefully
+      if (error instanceof Error && error.message.includes('Table not found')) {
+        res.status(404).json({ 
+          error: `${period} data table not found`,
+          message: `The ${period} metrics table is not yet available. Please use daily data instead.`
+        });
+      } else {
+        res.status(500).json({ 
+          error: "Failed to fetch metrics",
+          details: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
     }
   });
 

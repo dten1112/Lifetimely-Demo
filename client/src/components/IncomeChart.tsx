@@ -31,7 +31,7 @@ const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
               <div className="w-3 h-3 bg-chart-2 rounded-full"></div>
               Marketing Costs
             </span>
-            <span className="font-medium">${data.marketing?.toLocaleString()}</span>
+            <span className="font-medium">${data.marketingCosts?.toLocaleString()}</span>
             <span className="text-chart-5 text-xs">+34%</span>
           </div>
           <div className="flex items-center gap-2">

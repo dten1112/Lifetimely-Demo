@@ -10,18 +10,39 @@ import NotFound from "@/pages/not-found";
 
 function Router() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   
-  // Check localStorage for existing session
+  // Check server authentication status on startup
   useEffect(() => {
-    const authStatus = localStorage.getItem('dashboard-authenticated');
-    setIsAuthenticated(authStatus === 'true');
+    const checkAuthStatus = async () => {
+      try {
+        const response = await fetch('/api/auth/status', { 
+          credentials: 'include' 
+        });
+        const data = await response.json();
+        setIsAuthenticated(data.authenticated);
+      } catch (error) {
+        console.error('Failed to check auth status:', error);
+        setIsAuthenticated(false);
+      } finally {
+        setIsCheckingAuth(false);
+      }
+    };
+    
+    checkAuthStatus();
   }, []);
   
   const handleAuthentication = () => {
     setIsAuthenticated(true);
-    localStorage.setItem('dashboard-authenticated', 'true');
-    console.log('User authenticated successfully');
   };
+  
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-muted-foreground">Checking authentication...</div>
+      </div>
+    );
+  }
   
   if (!isAuthenticated) {
     return <PasswordScreen onAuthenticated={handleAuthentication} />;

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Lock } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface PasswordScreenProps {
   onAuthenticated: () => void;
@@ -11,18 +12,29 @@ interface PasswordScreenProps {
 export default function PasswordScreen({ onAuthenticated }: PasswordScreenProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   
-  // TODO: remove mock functionality - replace with real authentication
-  const DASHBOARD_PASSWORD = "BizMetrics2025!*";
-  
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === DASHBOARD_PASSWORD) {
-      onAuthenticated();
-    } else {
-      setError("Invalid password. Please try again.");
+    setIsLoading(true);
+    setError("");
+    
+    try {
+      const response = await apiRequest("POST", "/api/auth/login", { password });
+      const result = await response.json();
+
+      if (result.success) {
+        onAuthenticated();
+      } else {
+        setError("Invalid password. Please try again.");
+        setPassword("");
+      }
+    } catch (error) {
+      setError("Authentication failed. Please try again.");
       setPassword("");
     }
+    
+    setIsLoading(false);
   };
   
   return (
@@ -62,11 +74,12 @@ export default function PasswordScreen({ onAuthenticated }: PasswordScreenProps)
               type="submit" 
               className="w-full" 
               size="lg"
+              disabled={isLoading}
             >
-              Access Dashboard
+              {isLoading ? "Authenticating..." : "Access Dashboard"}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
-              Password: BizMetrics2025!*
+              Password: BizMetrics2025!
             </p>
           </form>
         </CardContent>
