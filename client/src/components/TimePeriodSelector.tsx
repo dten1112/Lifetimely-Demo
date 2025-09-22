@@ -44,8 +44,12 @@ export default function TimePeriodSelector({
 
   const handleApplyTypedRange = () => {
     if (startDateInput && endDateInput && onCustomDateRange) {
-      const startDate = new Date(startDateInput);
-      const endDate = new Date(endDateInput);
+      // Parse dates in local timezone to avoid timezone offset issues
+      const [startYear, startMonth, startDay] = startDateInput.split('-').map(Number);
+      const [endYear, endMonth, endDay] = endDateInput.split('-').map(Number);
+      
+      const startDate = new Date(startYear, startMonth - 1, startDay); // Month is 0-indexed
+      const endDate = new Date(endYear, endMonth - 1, endDay);
       
       if (startDate <= endDate) {
         onCustomDateRange(startDate, endDate);
