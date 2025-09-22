@@ -1,8 +1,5 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { BarChart3, TrendingUp } from "lucide-react";
 import { BusinessMetrics } from "@shared/schema";
 
 interface TooltipProps {
@@ -80,22 +77,6 @@ export default function IncomeChart({ data, loading = false }: IncomeChartProps)
               <div className="w-3 h-3 bg-chart-4 rounded-full"></div>
               <span className="text-sm">Net Profit</span>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
-              size="sm"
-              data-testid="button-bar-chart"
-            >
-              <BarChart3 className="w-4 h-4" />
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              data-testid="button-line-chart"
-            >
-              <TrendingUp className="w-4 h-4" />
-            </Button>
           </div>
         </div>
       </CardHeader>
