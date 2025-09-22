@@ -191,41 +191,119 @@ export default function Dashboard() {
       
       {/* Main Content */}
       <div className="p-6 space-y-6">
-        {/* Metric Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {isDashboardLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 bg-card rounded-lg animate-pulse" />
-            ))
-          ) : dashboardData?.data ? (
-            <>
-              <MetricCard 
-                title={dashboardData.data.metrics.totalSales.title}
-                value={dashboardData.data.metrics.totalSales.value}
-                change={dashboardData.data.metrics.totalSales.change}
-                changeType={dashboardData.data.metrics.totalSales.changeType}
-              />
-              <MetricCard 
-                title={dashboardData.data.metrics.marketingCosts.title}
-                value={dashboardData.data.metrics.marketingCosts.value}
-                change={dashboardData.data.metrics.marketingCosts.change}
-                changeType={dashboardData.data.metrics.marketingCosts.changeType}
-              />
-              <MetricCard 
-                title={dashboardData.data.metrics.cogs.title}
-                value={dashboardData.data.metrics.cogs.value}
-                change={dashboardData.data.metrics.cogs.change}
-                changeType={dashboardData.data.metrics.cogs.changeType}
-              />
-              <MetricCard 
-                title={dashboardData.data.metrics.netProfit.title}
-                value={dashboardData.data.metrics.netProfit.value}
-                change={dashboardData.data.metrics.netProfit.change}
-                changeType={dashboardData.data.metrics.netProfit.changeType}
-              />
-            </>
-          ) : null}
-        </div>
+        {/* Metric Cards - with custom date range filtering */}
+        {(() => {
+          const calculateCustomMetrics = (filteredData: any[] | undefined) => {
+            if (!filteredData || filteredData.length === 0) {
+              return {
+                totalSales: { title: "Total Sales", value: "$0", change: "0%", changeType: "neutral" as const },
+                marketingCosts: { title: "Marketing Costs", value: "$0", change: "0%", changeType: "neutral" as const },
+                cogs: { title: "COGS", value: "$0", change: "0%", changeType: "neutral" as const },
+                netProfit: { title: "Net Profit", value: "$0", change: "0%", changeType: "neutral" as const }
+              };
+            }
+
+            // Calculate totals from filtered data
+            const totalSales = filteredData.reduce((sum, item) => sum + (item.totalSales || 0), 0);
+            const marketingCosts = filteredData.reduce((sum, item) => sum + (item.marketingCosts || 0), 0);
+            const cogs = filteredData.reduce((sum, item) => sum + (item.cogs || 0), 0);
+            const netProfit = filteredData.reduce((sum, item) => sum + (item.netProfit || 0), 0);
+
+            const formatValue = (value: number) => `$${value.toLocaleString()}`;
+            
+            return {
+              totalSales: { 
+                title: "Total Sales", 
+                value: formatValue(totalSales), 
+                change: "Custom Range", 
+                changeType: "neutral" as const 
+              },
+              marketingCosts: { 
+                title: "Marketing Costs", 
+                value: formatValue(marketingCosts), 
+                change: "Custom Range", 
+                changeType: "neutral" as const 
+              },
+              cogs: { 
+                title: "COGS", 
+                value: formatValue(cogs), 
+                change: "Custom Range", 
+                changeType: "neutral" as const 
+              },
+              netProfit: { 
+                title: "Net Profit", 
+                value: formatValue(netProfit), 
+                change: "Custom Range", 
+                changeType: netProfit >= 0 ? "positive" as const : "negative" as const 
+              }
+            };
+          };
+
+          // Get filtered data for custom metrics calculation
+          let filteredData: any[] | undefined;
+          if (isCustomRange && customDateRange) {
+            const sortedData = dashboardData?.data?.chartData ? 
+              [...dashboardData.data.chartData].sort((a, b) => {
+                const dateA = new Date((a.date as any)?.value ?? a.date);
+                const dateB = new Date((b.date as any)?.value ?? b.date);
+                if (isNaN(dateA.getTime())) return 1;
+                if (isNaN(dateB.getTime())) return -1;
+                return dateA.getTime() - dateB.getTime();
+              }) : undefined;
+
+            filteredData = sortedData?.filter(item => {
+              const itemDate = new Date((item.date as any)?.value ?? item.date);
+              if (isNaN(itemDate.getTime())) return false;
+              
+              const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+              const rangeStart = new Date(customDateRange.start.getFullYear(), customDateRange.start.getMonth(), customDateRange.start.getDate());
+              const rangeEnd = new Date(customDateRange.end.getFullYear(), customDateRange.end.getMonth(), customDateRange.end.getDate());
+              
+              return compareDate >= rangeStart && compareDate <= rangeEnd;
+            });
+          }
+
+          const metricsToShow = isCustomRange && customDateRange ? 
+            calculateCustomMetrics(filteredData) : 
+            dashboardData?.data?.metrics;
+
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {isDashboardLoading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-24 bg-card rounded-lg animate-pulse" />
+                ))
+              ) : metricsToShow ? (
+                <>
+                  <MetricCard 
+                    title={metricsToShow.totalSales.title}
+                    value={metricsToShow.totalSales.value}
+                    change={metricsToShow.totalSales.change}
+                    changeType={metricsToShow.totalSales.changeType}
+                  />
+                  <MetricCard 
+                    title={metricsToShow.marketingCosts.title}
+                    value={metricsToShow.marketingCosts.value}
+                    change={metricsToShow.marketingCosts.change}
+                    changeType={metricsToShow.marketingCosts.changeType}
+                  />
+                  <MetricCard 
+                    title={metricsToShow.cogs.title}
+                    value={metricsToShow.cogs.value}
+                    change={metricsToShow.cogs.change}
+                    changeType={metricsToShow.cogs.changeType}
+                  />
+                  <MetricCard 
+                    title={metricsToShow.netProfit.title}
+                    value={metricsToShow.netProfit.value}
+                    change={metricsToShow.netProfit.change}
+                    changeType={metricsToShow.netProfit.changeType}
+                  />
+                </>
+              ) : null}
+            </div>
+          );
+        })()}
         
         {/* Chart and Income Statement - with custom date range filtering */}
         {(() => {
