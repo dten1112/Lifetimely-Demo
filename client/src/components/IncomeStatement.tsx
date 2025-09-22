@@ -1,19 +1,15 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ChevronDown, ChevronRight, BarChart3, Table } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { BusinessMetrics } from "@shared/schema";
 
 interface IncomeStatementProps {
-  viewMode?: "breakdown" | "tiles";
   data?: BusinessMetrics[];
   loading?: boolean;
 }
 
-export default function IncomeStatement({ viewMode = "breakdown", data, loading = false }: IncomeStatementProps) {
+export default function IncomeStatement({ data, loading = false }: IncomeStatementProps) {
   const [isMarketingExpanded, setIsMarketingExpanded] = useState(false);
-  const [currentViewMode, setCurrentViewMode] = useState(viewMode);
   
   const formatCurrency = (amount: number) => `$${amount.toLocaleString()}`;
   
@@ -22,28 +18,6 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold">Income Statement</CardTitle>
-          <div className="flex items-center gap-2">
-            <Button 
-              variant={currentViewMode === "breakdown" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setCurrentViewMode("breakdown")}
-              data-testid="button-breakdown-view"
-              className="gap-2"
-            >
-              <BarChart3 className="w-4 h-4" />
-              Breakdown
-            </Button>
-            <Button 
-              variant={currentViewMode === "tiles" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setCurrentViewMode("tiles")}
-              data-testid="button-tiles-view"
-              className="gap-2"
-            >
-              <Table className="w-4 h-4" />
-              Tiles
-            </Button>
-          </div>
         </div>
       </CardHeader>
       <CardContent>
