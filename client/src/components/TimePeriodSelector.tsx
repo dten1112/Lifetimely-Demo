@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DateRange } from "react-day-picker";
 
 interface TimePeriodSelectorProps {
@@ -41,6 +41,44 @@ export default function TimePeriodSelector({
   const [compareCustomDateRange, setCompareCustomDateRange] = useState<DateRange | undefined>();
   const [compareStartDateInput, setCompareStartDateInput] = useState("");
   const [compareEndDateInput, setCompareEndDateInput] = useState("");
+
+  // Sync main calendar selection to input fields
+  useEffect(() => {
+    if (customDateRange?.from && customDateRange?.to) {
+      setStartDateInput(customDateRange.from.toISOString().split('T')[0]);
+      setEndDateInput(customDateRange.to.toISOString().split('T')[0]);
+    }
+  }, [customDateRange]);
+
+  // Sync main input fields to calendar selection
+  useEffect(() => {
+    if (startDateInput && endDateInput) {
+      const startDate = new Date(startDateInput + 'T12:00:00');
+      const endDate = new Date(endDateInput + 'T12:00:00');
+      if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime()) && startDate <= endDate) {
+        setCustomDateRange({ from: startDate, to: endDate });
+      }
+    }
+  }, [startDateInput, endDateInput]);
+
+  // Sync comparison calendar selection to input fields
+  useEffect(() => {
+    if (compareCustomDateRange?.from && compareCustomDateRange?.to) {
+      setCompareStartDateInput(compareCustomDateRange.from.toISOString().split('T')[0]);
+      setCompareEndDateInput(compareCustomDateRange.to.toISOString().split('T')[0]);
+    }
+  }, [compareCustomDateRange]);
+
+  // Sync comparison input fields to calendar selection
+  useEffect(() => {
+    if (compareStartDateInput && compareEndDateInput) {
+      const startDate = new Date(compareStartDateInput + 'T12:00:00');
+      const endDate = new Date(compareEndDateInput + 'T12:00:00');
+      if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime()) && startDate <= endDate) {
+        setCompareCustomDateRange({ from: startDate, to: endDate });
+      }
+    }
+  }, [compareStartDateInput, compareEndDateInput]);
 
   const handleApplyCustomRange = () => {
     if (customDateRange?.from && customDateRange?.to && onCustomDateRange) {
