@@ -189,17 +189,40 @@ export default function Dashboard() {
           ) : null}
         </div>
         
-        {/* Chart */}
-        <IncomeChart 
-          data={dashboardData?.data?.chartData} 
-          loading={isDashboardLoading}
-        />
-        
-        {/* Income Statement */}
-        <IncomeStatement 
-          data={dashboardData?.data?.chartData}
-          loading={isDashboardLoading}
-        />
+        {/* Chart and Income Statement - using consistent ascending order and same 7-day window */}
+        {(() => {
+          // Sort data by date to ensure consistent ascending order (oldest to newest)
+          const sortedData = dashboardData?.data?.chartData ? 
+            [...dashboardData.data.chartData].sort((a, b) => {
+              const dateA = new Date((a.date as any)?.value ?? a.date);
+              const dateB = new Date((b.date as any)?.value ?? b.date);
+              
+              // Handle invalid dates gracefully
+              if (isNaN(dateA.getTime())) return 1;
+              if (isNaN(dateB.getTime())) return -1;
+              
+              return dateA.getTime() - dateB.getTime();
+            }) : undefined;
+          
+          // Get the most recent 7 days in ascending order for both components
+          const last7Days = sortedData?.slice(-7);
+          
+          return (
+            <>
+              {/* Chart */}
+              <IncomeChart 
+                data={last7Days} 
+                loading={isDashboardLoading}
+              />
+              
+              {/* Income Statement */}
+              <IncomeStatement 
+                data={last7Days}
+                loading={isDashboardLoading}
+              />
+            </>
+          );
+        })()}
       </div>
     </div>
   );

@@ -59,7 +59,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
               <thead>
                 <tr className="border-b text-left">
                   <th className="py-3 px-4 font-medium text-sm text-muted-foreground w-48"></th>
-                  {data.slice(-7).map((row, index) => {
+                  {data?.map((row, index) => {
                     // Handle BigQuery date format which comes as {value: "2025-09-22"} or direct string
                     const dateValue = (row.date as any)?.value || row.date;
                     const formattedDate = typeof dateValue === 'string' ? 
@@ -81,7 +81,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                     <ChevronRight className="w-4 h-4 text-muted-foreground" />
                     <span className="font-medium" data-testid="text-total-sales">Total Sales</span>
                   </td>
-                  {data.slice(-7).map((row, index) => (
+                  {data?.map((row, index) => (
                     <td key={index} className="py-3 px-4 text-right font-medium">
                       {formatCurrency(row.totalSales)}
                     </td>
@@ -94,7 +94,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                     <ChevronRight className="w-4 h-4 text-muted-foreground" />
                     <span className="font-medium" data-testid="text-cogs">COGS</span>
                   </td>
-                  {data.slice(-7).map((row, index) => (
+                  {data?.map((row, index) => (
                     <td key={index} className="py-3 px-4 text-right font-medium">
                       {formatCurrency(row.cogs)}
                     </td>
@@ -111,7 +111,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                     )}
                     <span className="font-medium" data-testid="text-marketing">Marketing</span>
                   </td>
-                  {data.slice(-7).map((row, index) => (
+                  {data?.map((row, index) => (
                     <td key={index} className="py-3 px-4 text-right font-medium">
                       {formatCurrency(row.marketingCosts)}
                     </td>
@@ -125,7 +125,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                       <td className="py-2 px-4 pl-10 text-sm text-muted-foreground" data-testid="text-google-ads">
                         Google Ads
                       </td>
-                      {data.slice(-7).map((row, index) => (
+                      {data?.map((row, index) => (
                         <td key={index} className="py-2 px-4 text-right text-sm">
                           {formatCurrency(row.googleAds || 0)}
                         </td>
@@ -135,7 +135,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                       <td className="py-2 px-4 pl-10 text-sm text-muted-foreground" data-testid="text-facebook-ads">
                         Facebook Ads
                       </td>
-                      {data.slice(-7).map((row, index) => (
+                      {data?.map((row, index) => (
                         <td key={index} className="py-2 px-4 text-right text-sm">
                           {formatCurrency(row.facebookAds || 0)}
                         </td>
