@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { BarChart3, TrendingUp, Eye } from "lucide-react";
+import { BarChart3, TrendingUp } from "lucide-react";
 import { BusinessMetrics } from "@shared/schema";
 
 interface TooltipProps {
@@ -82,15 +82,6 @@ export default function IncomeChart({ data, loading = false }: IncomeChartProps)
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
-              size="sm"
-              data-testid="button-show-comparison"
-              className="gap-2"
-            >
-              <Eye className="w-4 h-4" />
-              Show comparison
-            </Button>
             <Button 
               variant="outline" 
               size="sm"
