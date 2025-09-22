@@ -23,9 +23,9 @@ class BigQueryService {
       throw new Error('Missing BigQuery credentials in environment variables');
     }
 
-    // TODO: Replace with your actual project ID and dataset
-    this.projectId = process.env.GOOGLE_CLOUD_PROJECT_ID || 'your-project-id';
-    this.datasetId = process.env.BIGQUERY_DATASET_ID || 'business_metrics';
+    // Use your actual BigQuery project and dataset
+    this.projectId = process.env.GOOGLE_CLOUD_PROJECT_ID || 'gtm-p3gj3zzk-nthlo';
+    this.datasetId = process.env.BIGQUERY_DATASET_ID || 'lifetimely_demo';
 
     const config: BigQueryConfig = {
       projectId: this.projectId,
@@ -119,11 +119,11 @@ class BigQueryService {
   }
 
   private getTableName(period: 'daily' | 'weekly' | 'monthly'): string {
-    // TODO: Update these table names to match your actual BigQuery tables
+    // Use your actual BigQuery table names
     const tableMap = {
-      daily: 'pl_daily',
-      weekly: 'pl_weekly', 
-      monthly: 'pl_monthly'
+      daily: 'daily_summary',
+      weekly: 'weekly_summary',  // You may need to create or provide this table
+      monthly: 'monthly_summary' // You may need to create or provide this table
     };
     
     return tableMap[period];

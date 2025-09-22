@@ -113,16 +113,16 @@ function calculateMetricCards(current: any, previous: any): DashboardData['metri
     return current >= previous ? 'increase' : 'decrease';
   };
 
-  // Map BigQuery columns to our metrics (adjust column names as needed)
-  const totalSales = current.total_sales || current.totalSales || 0;
-  const marketingCosts = current.marketing_costs || current.marketingCosts || 0;
-  const cogs = current.cogs || current.cost_of_goods_sold || 0;
-  const netProfit = current.net_profit || current.netProfit || 0;
+  // Map BigQuery columns to our metrics using your actual schema
+  const totalSales = current.revenue_current || 0;
+  const marketingCosts = current.marketing_spend_current || 0;
+  const cogs = current.cogs_current || 0;
+  const netProfit = current.net_profit || 0;
 
-  const prevTotalSales = previous?.total_sales || previous?.totalSales || 0;
-  const prevMarketingCosts = previous?.marketing_costs || previous?.marketingCosts || 0;
-  const prevCogs = previous?.cogs || previous?.cost_of_goods_sold || 0;
-  const prevNetProfit = previous?.net_profit || previous?.netProfit || 0;
+  const prevTotalSales = previous?.revenue_current || 0;
+  const prevMarketingCosts = previous?.marketing_spend_current || 0;
+  const prevCogs = previous?.cogs_current || 0;
+  const prevNetProfit = previous?.net_profit || 0;
 
   return {
     totalSales: {
@@ -160,15 +160,15 @@ function calculateMetricCards(current: any, previous: any): DashboardData['metri
   };
 }
 
-// Helper function to format data for charts
+// Helper function to format data for charts using your BigQuery schema
 function formatChartData(data: any[]): BusinessMetrics[] {
   return data.map(row => ({
-    date: row.date || row.Date || new Date().toISOString().split('T')[0],
-    totalSales: row.total_sales || row.totalSales || 0,
-    marketingCosts: row.marketing_costs || row.marketingCosts || 0,
-    cogs: row.cogs || row.cost_of_goods_sold || 0,
-    netProfit: row.net_profit || row.netProfit || 0,
-    googleAds: row.google_ads || row.googleAds,
-    facebookAds: row.facebook_ads || row.facebookAds
+    date: row.date || new Date().toISOString().split('T')[0],
+    totalSales: row.revenue_current || 0,
+    marketingCosts: row.marketing_spend_current || 0,
+    cogs: row.cogs_current || 0,
+    netProfit: row.net_profit || 0,
+    googleAds: row.google_spend || 0,
+    facebookAds: row.meta_spend || 0
   }));
 }

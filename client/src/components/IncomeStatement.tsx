@@ -61,7 +61,7 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
                   <th className="py-3 px-4 font-medium text-sm text-muted-foreground w-48"></th>
                   {data.slice(-7).map((row, index) => (
                     <th key={index} className="py-3 px-4 font-medium text-sm text-right min-w-24">
-                      {row.date}
+                      {typeof row.date === 'string' ? row.date : new Date(row.date).toLocaleDateString()}
                     </th>
                   ))}
                 </tr>
