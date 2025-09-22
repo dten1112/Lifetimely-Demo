@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [isCustomRange, setIsCustomRange] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [comparisonDateRange, setComparisonDateRange] = useState<{start: Date, end: Date} | null>(null);
   
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
@@ -162,6 +163,14 @@ export default function Dashboard() {
     setIsCustomRange(true);
     setSelectedPeriod("Custom");
   };
+
+  const handleComparisonDateRange = (startDate: Date, endDate: Date) => {
+    setComparisonDateRange({ start: startDate, end: endDate });
+  };
+
+  const handleClearComparison = () => {
+    setComparisonDateRange(null);
+  };
   
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString('en-US', { 
@@ -277,15 +286,24 @@ export default function Dashboard() {
             }
           }
           
+          const compareStartDateFormatted = comparisonDateRange ? 
+            comparisonDateRange.start.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 
+            '';
+          const compareEndDateFormatted = comparisonDateRange ? 
+            comparisonDateRange.end.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }) : 
+            '';
+
           return (
             <TimePeriodSelector 
               selectedPeriod={selectedPeriod}
               onPeriodChange={handlePeriodChange}
               startDate={displayStartDate}
               endDate={displayEndDate}
-              compareStartDate=""
-              compareEndDate=""
+              compareStartDate={compareStartDateFormatted}
+              compareEndDate={compareEndDateFormatted}
               onCustomDateRange={handleCustomDateRange}
+              onComparisonDateRange={handleComparisonDateRange}
+              onClearComparison={handleClearComparison}
             />
           );
         })()}

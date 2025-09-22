@@ -15,6 +15,8 @@ interface TimePeriodSelectorProps {
   compareStartDate?: string;
   compareEndDate?: string;
   onCustomDateRange?: (startDate: Date, endDate: Date) => void;
+  onComparisonDateRange?: (startDate: Date, endDate: Date) => void;
+  onClearComparison?: () => void;
 }
 
 export default function TimePeriodSelector({ 
@@ -24,13 +26,21 @@ export default function TimePeriodSelector({
   endDate,
   compareStartDate,
   compareEndDate,
-  onCustomDateRange
+  onCustomDateRange,
+  onComparisonDateRange,
+  onClearComparison
 }: TimePeriodSelectorProps) {
   const periods = ["Day", "Week", "Month", "Quarter", "Year"];
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
   const [startDateInput, setStartDateInput] = useState("");
   const [endDateInput, setEndDateInput] = useState("");
+  
+  // Comparison date picker state
+  const [compareDateRangeOpen, setCompareDateRangeOpen] = useState(false);
+  const [compareCustomDateRange, setCompareCustomDateRange] = useState<DateRange | undefined>();
+  const [compareStartDateInput, setCompareStartDateInput] = useState("");
+  const [compareEndDateInput, setCompareEndDateInput] = useState("");
 
   const handleApplyCustomRange = () => {
     if (customDateRange?.from && customDateRange?.to && onCustomDateRange) {
@@ -59,6 +69,46 @@ export default function TimePeriodSelector({
         setEndDateInput("");
       }
     }
+  };
+
+  // Comparison date range handlers
+  const handleApplyComparisonRange = () => {
+    if (compareCustomDateRange?.from && compareCustomDateRange?.to && onComparisonDateRange) {
+      onComparisonDateRange(compareCustomDateRange.from, compareCustomDateRange.to);
+      setCompareDateRangeOpen(false);
+      setCompareCustomDateRange(undefined);
+      setCompareStartDateInput("");
+      setCompareEndDateInput("");
+    }
+  };
+
+  const handleApplyComparisonTypedRange = () => {
+    if (compareStartDateInput && compareEndDateInput && onComparisonDateRange) {
+      // Parse dates in local timezone to avoid timezone offset issues
+      const [startYear, startMonth, startDay] = compareStartDateInput.split('-').map(Number);
+      const [endYear, endMonth, endDay] = compareEndDateInput.split('-').map(Number);
+      
+      const startDate = new Date(startYear, startMonth - 1, startDay); // Month is 0-indexed
+      const endDate = new Date(endYear, endMonth - 1, endDay);
+      
+      if (startDate <= endDate) {
+        onComparisonDateRange(startDate, endDate);
+        setCompareDateRangeOpen(false);
+        setCompareCustomDateRange(undefined);
+        setCompareStartDateInput("");
+        setCompareEndDateInput("");
+      }
+    }
+  };
+
+  const handleClearComparison = () => {
+    if (onClearComparison) {
+      onClearComparison();
+    }
+    setCompareDateRangeOpen(false);
+    setCompareCustomDateRange(undefined);
+    setCompareStartDateInput("");
+    setCompareEndDateInput("");
   };
   
   return (
@@ -177,16 +227,107 @@ export default function TimePeriodSelector({
       
       <div className="flex items-center gap-4">
         <span className="text-sm text-muted-foreground">Compare to</span>
-        <Button variant="outline" size="sm" className="gap-2">
-          <Calendar className="w-4 h-4" />
-          <span className="text-sm" data-testid="text-compare-range">
-            {compareStartDate && compareEndDate ? 
-              `${compareStartDate} - ${compareEndDate}` : 
-              'Select period'
-            }
-          </span>
-          <ChevronDown className="w-4 h-4" />
-        </Button>
+        <Popover open={compareDateRangeOpen} onOpenChange={setCompareDateRangeOpen}>
+          <PopoverTrigger asChild>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="gap-2"
+              data-testid="button-compare-range"
+            >
+              <Calendar className="w-4 h-4" />
+              <span className="text-sm" data-testid="text-compare-range">
+                {compareStartDate && compareEndDate ? 
+                  `${compareStartDate} - ${compareEndDate}` : 
+                  'Select period'
+                }
+              </span>
+              <ChevronDown className="w-4 h-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="end">
+            <div className="flex">
+              {/* Calendar Section */}
+              <div className="p-4">
+                <h4 className="font-medium mb-3">Select Comparison Period</h4>
+                <CalendarComponent
+                  mode="range"
+                  selected={compareCustomDateRange}
+                  onSelect={setCompareCustomDateRange}
+                  numberOfMonths={2}
+                  className="border-0"
+                />
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    size="sm"
+                    onClick={handleApplyComparisonRange}
+                    disabled={!compareCustomDateRange?.from || !compareCustomDateRange?.to}
+                  >
+                    Apply
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={() => {
+                      setCompareDateRangeOpen(false);
+                      setCompareCustomDateRange(undefined);
+                      setCompareStartDateInput("");
+                      setCompareEndDateInput("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  {(compareStartDate && compareEndDate) && (
+                    <Button 
+                      size="sm" 
+                      variant="destructive" 
+                      onClick={handleClearComparison}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+              
+              {/* Direct Input Section */}
+              <div className="border-l p-4 w-64">
+                <h4 className="font-medium mb-3">Or Enter Dates</h4>
+                <div className="space-y-3">
+                  <div>
+                    <Label htmlFor="compare-start-date" className="text-sm">Start Date</Label>
+                    <Input
+                      id="compare-start-date"
+                      type="date"
+                      value={compareStartDateInput}
+                      onChange={(e) => setCompareStartDateInput(e.target.value)}
+                      className="mt-1"
+                      data-testid="input-compare-start-date"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="compare-end-date" className="text-sm">End Date</Label>
+                    <Input
+                      id="compare-end-date"
+                      type="date"
+                      value={compareEndDateInput}
+                      onChange={(e) => setCompareEndDateInput(e.target.value)}
+                      className="mt-1"
+                      data-testid="input-compare-end-date"
+                    />
+                  </div>
+                  <Button 
+                    size="sm"
+                    onClick={handleApplyComparisonTypedRange}
+                    disabled={!compareStartDateInput || !compareEndDateInput}
+                    className="w-full"
+                  >
+                    Apply Dates
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
   );
