@@ -114,15 +114,15 @@ function calculateMetricCards(current: any, previous: any): DashboardData['metri
   };
 
   // Map BigQuery columns to our metrics using your actual schema
-  const totalSales = current.revenue_current || 0;
-  const marketingCosts = current.marketing_spend_current || 0;
-  const cogs = current.cogs_current || 0;
-  const netProfit = current.net_profit || 0;
+  const totalSales = parseFloat(current.revenue_current) || 0;
+  const marketingCosts = parseFloat(current.marketing_spend_current) || 0;
+  const cogs = parseFloat(current.cogs_current) || 0;
+  const netProfit = parseFloat(current.net_profit) || 0;
 
-  const prevTotalSales = previous?.revenue_current || 0;
-  const prevMarketingCosts = previous?.marketing_spend_current || 0;
-  const prevCogs = previous?.cogs_current || 0;
-  const prevNetProfit = previous?.net_profit || 0;
+  const prevTotalSales = parseFloat(previous?.revenue_current) || 0;
+  const prevMarketingCosts = parseFloat(previous?.marketing_spend_current) || 0;
+  const prevCogs = parseFloat(previous?.cogs_current) || 0;
+  const prevNetProfit = parseFloat(previous?.net_profit) || 0;
 
   return {
     totalSales: {
@@ -163,12 +163,13 @@ function calculateMetricCards(current: any, previous: any): DashboardData['metri
 // Helper function to format data for charts using your BigQuery schema
 function formatChartData(data: any[]): BusinessMetrics[] {
   return data.map(row => ({
-    date: row.date || new Date().toISOString().split('T')[0],
-    totalSales: row.revenue_current || 0,
-    marketingCosts: row.marketing_spend_current || 0,
-    cogs: row.cogs_current || 0,
-    netProfit: row.net_profit || 0,
-    googleAds: row.google_spend || 0,
-    facebookAds: row.meta_spend || 0
+    // Handle BigQuery date format which comes as {value: "2025-09-22"}
+    date: row.date?.value || row.date || new Date().toISOString().split('T')[0],
+    totalSales: parseFloat(row.revenue_current) || 0,
+    marketingCosts: parseFloat(row.marketing_spend_current) || 0,
+    cogs: parseFloat(row.cogs_current) || 0,
+    netProfit: parseFloat(row.net_profit) || 0,
+    googleAds: parseFloat(row.google_spend) || 0,
+    facebookAds: parseFloat(row.meta_spend) || 0
   }));
 }

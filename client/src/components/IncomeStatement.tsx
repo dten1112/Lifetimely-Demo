@@ -59,11 +59,19 @@ export default function IncomeStatement({ viewMode = "breakdown", data, loading 
               <thead>
                 <tr className="border-b text-left">
                   <th className="py-3 px-4 font-medium text-sm text-muted-foreground w-48"></th>
-                  {data.slice(-7).map((row, index) => (
-                    <th key={index} className="py-3 px-4 font-medium text-sm text-right min-w-24">
-                      {typeof row.date === 'string' ? row.date : new Date(row.date).toLocaleDateString()}
-                    </th>
-                  ))}
+                  {data.slice(-7).map((row, index) => {
+                    // Handle BigQuery date format which comes as {value: "2025-09-22"} or direct string
+                    const dateValue = (row.date as any)?.value || row.date;
+                    const formattedDate = typeof dateValue === 'string' ? 
+                      new Date(dateValue).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 
+                      'Invalid Date';
+                    
+                    return (
+                      <th key={index} className="py-3 px-4 font-medium text-sm text-right min-w-24">
+                        {formattedDate}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
