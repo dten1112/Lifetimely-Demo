@@ -24,8 +24,11 @@ class BigQueryService {
     }
 
     // Use your actual BigQuery project and dataset
-    this.projectId = process.env.GOOGLE_CLOUD_PROJECT_ID || 'gtm-p3gj3zzk-nthlo';
-    this.datasetId = process.env.BIGQUERY_DATASET_ID || 'lifetimely_demo';
+    this.projectId = process.env.GOOGLE_CLOUD_PROJECT_ID?.trim() || 'gtm-p3gj3zzk-nthlo';
+    
+    // Extract just the dataset name if it contains project.dataset format
+    const datasetEnv = process.env.BIGQUERY_DATASET_ID?.trim() || 'lifetimely_demo';
+    this.datasetId = datasetEnv.includes('.') ? datasetEnv.split('.').pop() || 'lifetimely_demo' : datasetEnv;
 
     const config: BigQueryConfig = {
       projectId: this.projectId,
