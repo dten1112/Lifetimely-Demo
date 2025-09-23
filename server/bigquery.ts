@@ -58,6 +58,7 @@ class BigQueryService {
       const query = `
         SELECT *
         FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
+        WHERE date >= '2025-01-01'
         ORDER BY date DESC
         LIMIT 30
       `;
