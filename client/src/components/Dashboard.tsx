@@ -341,11 +341,12 @@ export default function Dashboard() {
         {(() => {
           const calculateCustomMetrics = (filteredData: any[] | undefined, comparisonData?: any[] | undefined) => {
             if (!filteredData || filteredData.length === 0) {
+              const changeText = isCustomRange ? "No data for selected period" : "0%";
               return {
-                totalSales: { title: "Total Sales", value: "$0", change: "0%", changeType: "neutral" as const },
-                marketingCosts: { title: "Marketing Costs", value: "$0", change: "0%", changeType: "neutral" as const },
-                cogs: { title: "COGS", value: "$0", change: "0%", changeType: "neutral" as const },
-                netProfit: { title: "Net Profit", value: "$0", change: "0%", changeType: "neutral" as const }
+                totalSales: { title: "Total Sales", value: "$0", change: changeText, changeType: "neutral" as const },
+                marketingCosts: { title: "Marketing Costs", value: "$0", change: changeText, changeType: "neutral" as const },
+                cogs: { title: "COGS", value: "$0", change: changeText, changeType: "neutral" as const },
+                netProfit: { title: "Net Profit", value: "$0", change: changeText, changeType: "neutral" as const }
               };
             }
 
