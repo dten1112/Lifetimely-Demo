@@ -59,7 +59,7 @@ class BigQueryService {
         SELECT *
         FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
         ORDER BY date DESC
-        LIMIT 30
+        LIMIT 365
       `;
 
       try {
