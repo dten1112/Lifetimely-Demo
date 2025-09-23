@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw, Download, Settings, AlertCircle } from "lucide-react";
-import { getDashboardData, testConnection } from "@/lib/api";
+import { getDashboardData, testConnection, getDateRange } from "@/lib/api";
 import { DashboardData } from "@shared/schema";
 
 export default function Dashboard() {
@@ -58,6 +58,16 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['/api/test-connection'],
     queryFn: testConnection,
+    retry: 2,
+  });
+
+  // Fetch date constraints for the selected period
+  const { 
+    data: dateConstraints,
+    error: dateConstraintsError 
+  } = useQuery({
+    queryKey: ['/api/date-range', selectedPeriod],
+    queryFn: () => getDateRange(getPeriodKey(selectedPeriod)),
     retry: 2,
   });
   
@@ -304,6 +314,7 @@ export default function Dashboard() {
               onCustomDateRange={handleCustomDateRange}
               onComparisonDateRange={handleComparisonDateRange}
               onClearComparison={handleClearComparison}
+              dateConstraints={dateConstraints?.data}
             />
           );
         })()}

@@ -17,6 +17,7 @@ interface TimePeriodSelectorProps {
   onCustomDateRange?: (startDate: Date, endDate: Date) => void;
   onComparisonDateRange?: (startDate: Date, endDate: Date) => void;
   onClearComparison?: () => void;
+  dateConstraints?: { minDate: string; maxDate: string };
 }
 
 export default function TimePeriodSelector({ 
@@ -28,7 +29,8 @@ export default function TimePeriodSelector({
   compareEndDate,
   onCustomDateRange,
   onComparisonDateRange,
-  onClearComparison
+  onClearComparison,
+  dateConstraints
 }: TimePeriodSelectorProps) {
   const periods = ["Day", "Week", "Month"];
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
@@ -41,6 +43,37 @@ export default function TimePeriodSelector({
   const [compareCustomDateRange, setCompareCustomDateRange] = useState<DateRange | undefined>();
   const [compareStartDateInput, setCompareStartDateInput] = useState("");
   const [compareEndDateInput, setCompareEndDateInput] = useState("");
+
+  // Date constraint helpers
+  const isDateDisabled = (date: Date): boolean => {
+    if (!dateConstraints) return false;
+    
+    const minDate = new Date(dateConstraints.minDate + 'T00:00:00');
+    const maxDate = new Date(dateConstraints.maxDate + 'T23:59:59');
+    
+    return date < minDate || date > maxDate;
+  };
+
+  const getInputMinDate = (): string => {
+    return dateConstraints?.minDate || '';
+  };
+
+  const getInputMaxDate = (): string => {
+    return dateConstraints?.maxDate || '';
+  };
+
+  // Client-side validation for date ranges
+  const validateDateRange = (start: Date, end: Date): { valid: boolean; error?: string } => {
+    if (start > end) {
+      return { valid: false, error: 'Start date must be before end date' };
+    }
+    
+    if (dateConstraints && (isDateDisabled(start) || isDateDisabled(end))) {
+      return { valid: false, error: `Dates must be between ${dateConstraints.minDate} and ${dateConstraints.maxDate}` };
+    }
+    
+    return { valid: true };
+  };
 
   // Sync main calendar selection to input fields
   useEffect(() => {
@@ -82,6 +115,11 @@ export default function TimePeriodSelector({
 
   const handleApplyCustomRange = () => {
     if (customDateRange?.from && customDateRange?.to && onCustomDateRange) {
+      const validation = validateDateRange(customDateRange.from, customDateRange.to);
+      if (!validation.valid) {
+        alert(validation.error); // You might want to use a toast notification instead
+        return;
+      }
       onCustomDateRange(customDateRange.from, customDateRange.to);
       setDateRangeOpen(false);
       setCustomDateRange(undefined);
@@ -99,19 +137,28 @@ export default function TimePeriodSelector({
       const startDate = new Date(startYear, startMonth - 1, startDay); // Month is 0-indexed
       const endDate = new Date(endYear, endMonth - 1, endDay);
       
-      if (startDate <= endDate) {
-        onCustomDateRange(startDate, endDate);
-        setDateRangeOpen(false);
-        setCustomDateRange(undefined);
-        setStartDateInput("");
-        setEndDateInput("");
+      const validation = validateDateRange(startDate, endDate);
+      if (!validation.valid) {
+        alert(validation.error); // You might want to use a toast notification instead
+        return;
       }
+      
+      onCustomDateRange(startDate, endDate);
+      setDateRangeOpen(false);
+      setCustomDateRange(undefined);
+      setStartDateInput("");
+      setEndDateInput("");
     }
   };
 
   // Comparison date range handlers
   const handleApplyComparisonRange = () => {
     if (compareCustomDateRange?.from && compareCustomDateRange?.to && onComparisonDateRange) {
+      const validation = validateDateRange(compareCustomDateRange.from, compareCustomDateRange.to);
+      if (!validation.valid) {
+        alert(validation.error); // You might want to use a toast notification instead
+        return;
+      }
       onComparisonDateRange(compareCustomDateRange.from, compareCustomDateRange.to);
       setCompareDateRangeOpen(false);
       setCompareCustomDateRange(undefined);
@@ -129,13 +176,17 @@ export default function TimePeriodSelector({
       const startDate = new Date(startYear, startMonth - 1, startDay); // Month is 0-indexed
       const endDate = new Date(endYear, endMonth - 1, endDay);
       
-      if (startDate <= endDate) {
-        onComparisonDateRange(startDate, endDate);
-        setCompareDateRangeOpen(false);
-        setCompareCustomDateRange(undefined);
-        setCompareStartDateInput("");
-        setCompareEndDateInput("");
+      const validation = validateDateRange(startDate, endDate);
+      if (!validation.valid) {
+        alert(validation.error); // You might want to use a toast notification instead
+        return;
       }
+      
+      onComparisonDateRange(startDate, endDate);
+      setCompareDateRangeOpen(false);
+      setCompareCustomDateRange(undefined);
+      setCompareStartDateInput("");
+      setCompareEndDateInput("");
     }
   };
 
@@ -179,12 +230,13 @@ export default function TimePeriodSelector({
                     onSelect={setCustomDateRange}
                     numberOfMonths={2}
                     className="border-0"
+                    disabled={isDateDisabled}
                   />
                   <div className="flex gap-2 mt-4">
                     <Button 
                       size="sm"
                       onClick={handleApplyCustomRange}
-                      disabled={!customDateRange?.from || !customDateRange?.to}
+                      disabled={!customDateRange?.from || !customDateRange?.to || !dateConstraints}
                     >
                       Apply
                     </Button>
@@ -216,6 +268,8 @@ export default function TimePeriodSelector({
                         onChange={(e) => setStartDateInput(e.target.value)}
                         className="mt-1"
                         data-testid="input-start-date"
+                        min={getInputMinDate()}
+                        max={getInputMaxDate()}
                       />
                     </div>
                     <div>
@@ -227,12 +281,14 @@ export default function TimePeriodSelector({
                         onChange={(e) => setEndDateInput(e.target.value)}
                         className="mt-1"
                         data-testid="input-end-date"
+                        min={getInputMinDate()}
+                        max={getInputMaxDate()}
                       />
                     </div>
                     <Button 
                       size="sm"
                       onClick={handleApplyTypedRange}
-                      disabled={!startDateInput || !endDateInput}
+                      disabled={!startDateInput || !endDateInput || !dateConstraints}
                       className="w-full"
                     >
                       Apply Dates
@@ -294,12 +350,13 @@ export default function TimePeriodSelector({
                   onSelect={setCompareCustomDateRange}
                   numberOfMonths={2}
                   className="border-0"
+                  disabled={isDateDisabled}
                 />
                 <div className="flex gap-2 mt-4">
                   <Button 
                     size="sm"
                     onClick={handleApplyComparisonRange}
-                    disabled={!compareCustomDateRange?.from || !compareCustomDateRange?.to}
+                    disabled={!compareCustomDateRange?.from || !compareCustomDateRange?.to || !dateConstraints}
                   >
                     Apply
                   </Button>
@@ -340,6 +397,8 @@ export default function TimePeriodSelector({
                       onChange={(e) => setCompareStartDateInput(e.target.value)}
                       className="mt-1"
                       data-testid="input-compare-start-date"
+                      min={getInputMinDate()}
+                      max={getInputMaxDate()}
                     />
                   </div>
                   <div>
@@ -351,12 +410,14 @@ export default function TimePeriodSelector({
                       onChange={(e) => setCompareEndDateInput(e.target.value)}
                       className="mt-1"
                       data-testid="input-compare-end-date"
+                      min={getInputMinDate()}
+                      max={getInputMaxDate()}
                     />
                   </div>
                   <Button 
                     size="sm"
                     onClick={handleApplyComparisonTypedRange}
-                    disabled={!compareStartDateInput || !compareEndDateInput}
+                    disabled={!compareStartDateInput || !compareEndDateInput || !dateConstraints}
                     className="w-full"
                   >
                     Apply Dates

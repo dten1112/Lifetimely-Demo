@@ -152,6 +152,101 @@ class BigQueryService {
     return tableMap[period];
   }
 
+  // Validate date format helper
+  private isValidDateString(dateStr: string): boolean {
+    const regex = /^\d{4}-\d{2}-\d{2}$/;
+    if (!regex.test(dateStr)) return false;
+    const date = new Date(dateStr + 'T12:00:00');
+    return !isNaN(date.getTime()) && dateStr === date.toISOString().split('T')[0];
+  }
+
+  // Validate custom date range against available data
+  async validateDateRange(period: 'daily' | 'weekly' | 'monthly', startDate?: string, endDate?: string): Promise<{valid: boolean, error?: string}> {
+    try {
+      if (!startDate || !endDate) {
+        return { valid: true }; // No custom range to validate
+      }
+
+      if (!this.isValidDateString(startDate) || !this.isValidDateString(endDate)) {
+        return { valid: false, error: "Invalid date format. Use YYYY-MM-DD" };
+      }
+
+      if (new Date(startDate) > new Date(endDate)) {
+        return { valid: false, error: "Start date must be before end date" };
+      }
+
+      const availableRange = await this.getDateRange(period);
+      const minDate = new Date(availableRange.minDate);
+      const maxDate = new Date(availableRange.maxDate);
+      const requestStart = new Date(startDate);
+      const requestEnd = new Date(endDate);
+
+      if (requestStart < minDate || requestEnd > maxDate) {
+        return { valid: false, error: `Date range must be between ${availableRange.minDate} and ${availableRange.maxDate}` };
+      }
+
+      return { valid: true };
+    } catch (error) {
+      return { valid: false, error: "Failed to validate date range" };
+    }
+  }
+
+  async getDateRange(period: 'daily' | 'weekly' | 'monthly'): Promise<{minDate: string, maxDate: string}> {
+    let query: string;
+    
+    if (period === 'daily') {
+      const tableName = this.getTableName(period);
+      query = `
+        SELECT
+          MIN(date) as min_date,
+          MAX(date) as max_date
+        FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
+        WHERE date IS NOT NULL
+      `;
+    } else {
+      // For weekly/monthly, we aggregate from daily data, so get the range from daily_summary
+      query = `
+        SELECT
+          MIN(date) as min_date,
+          MAX(date) as max_date
+        FROM \`${this.projectId}.${this.datasetId}.daily_summary\`
+        WHERE date IS NOT NULL
+      `;
+    }
+
+    try {
+      const [rows] = await this.bigquery.query({
+        query,
+        location: 'US',
+      });
+
+      if (!rows || rows.length === 0 || !rows[0].min_date || !rows[0].max_date) {
+        throw new Error(`No date range data available for ${period} period`);
+      }
+
+      const minDate = this.formatBigQueryDate(rows[0].min_date);
+      const maxDate = this.formatBigQueryDate(rows[0].max_date);
+
+      return { minDate, maxDate };
+    } catch (error) {
+      console.error(`Error getting date range for ${period}:`, error);
+      throw new Error(`Failed to get date range for ${period} period`);
+    }
+  }
+
+  private formatBigQueryDate(dateValue: any): string {
+    // Handle BigQuery date format which can be {value: "2025-09-22"} or direct string
+    const rawDate = dateValue?.value || dateValue;
+    
+    if (typeof rawDate === 'string') {
+      // Ensure it's in YYYY-MM-DD format
+      const date = new Date(rawDate + 'T12:00:00');
+      return date.toISOString().split('T')[0];
+    }
+    
+    throw new Error(`Invalid date format: ${dateValue}`);
+  }
+
   async getTableSchema(period: 'daily' | 'weekly' | 'monthly'): Promise<any> {
     const tableName = this.getTableName(period);
     
