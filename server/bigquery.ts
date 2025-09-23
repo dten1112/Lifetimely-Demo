@@ -102,7 +102,7 @@ class BigQueryService {
         WHERE date >= '2025-01-01'
         GROUP BY ${dateGrouping}, account_name
         ORDER BY date DESC
-        LIMIT 20
+        LIMIT 30
       )
       SELECT 
         date,

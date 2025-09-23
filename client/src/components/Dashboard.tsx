@@ -80,7 +80,7 @@ export default function Dashboard() {
       // Get the current data being displayed
       const dataToExport = isCustomRange && customDateRange ? 
         getFilteredData() : 
-        dashboardData?.data?.chartData?.slice(-7);
+        dashboardData?.data?.chartData?.slice(-30);
 
       if (!dataToExport || dataToExport.length === 0) {
         console.error('No data available for export');
@@ -112,7 +112,7 @@ export default function Dashboard() {
       
       const dateRange = isCustomRange && customDateRange ?
         `${customDateRange.start.toISOString().split('T')[0]}_to_${customDateRange.end.toISOString().split('T')[0]}` :
-        `last_7_days`;
+        `last_30_${selectedPeriod.toLowerCase()}s`;
         
       link.href = url;
       link.download = `business_metrics_${dateRange}.csv`;
@@ -154,7 +154,7 @@ export default function Dashboard() {
         return compareDate >= rangeStart && compareDate <= rangeEnd;
       });
     } else {
-      filteredData = filteredData.slice(-7);
+      filteredData = filteredData.slice(-30);
     }
     
     return filteredData;
@@ -279,10 +279,10 @@ export default function Dashboard() {
               return dateA.getTime() - dateB.getTime();
             });
             
-            const last7Days = sortedData?.slice(-7);
-            if (last7Days && last7Days.length > 0) {
-              displayStartDate = parseDateLocal(last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
-              displayEndDate = parseDateLocal(last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+            const last30Days = sortedData?.slice(-30);
+            if (last30Days && last30Days.length > 0) {
+              displayStartDate = parseDateLocal(last30Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+              displayEndDate = parseDateLocal(last30Days[last30Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
             }
           }
           
@@ -495,7 +495,7 @@ export default function Dashboard() {
           const metricsToShow = (isCustomRange && customDateRange) ? 
             calculateCustomMetrics(filteredData, comparisonFilteredData) : 
             (comparisonDateRange ? 
-              calculateCustomMetrics(dashboardData?.data?.chartData?.slice(-7), comparisonFilteredData) :
+              calculateCustomMetrics(dashboardData?.data?.chartData?.slice(-30), comparisonFilteredData) :
               dashboardData?.data?.metrics);
 
           return (
@@ -575,8 +575,8 @@ export default function Dashboard() {
               return compareDate >= rangeStart && compareDate <= rangeEnd;
             });
           } else {
-            // Get the most recent 7 days for default view
-            filteredData = filteredData?.slice(-7);
+            // Get the most recent 30 days for default view
+            filteredData = filteredData?.slice(-30);
           }
           
           return (
