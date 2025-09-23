@@ -99,7 +99,7 @@ class BigQueryService {
           -- Calculate derived metrics
           SUM(CAST(revenue_current AS FLOAT64)) - SUM(CAST(cogs_current AS FLOAT64)) - SUM(CAST(marketing_spend_current AS FLOAT64)) as net_profit
         FROM \`${this.projectId}.${this.datasetId}.daily_summary\`
-        WHERE date >= DATE_SUB(CURRENT_DATE(), INTERVAL 3 MONTH)
+        WHERE date >= '2025-01-01'
         GROUP BY ${dateGrouping}, account_name
         ORDER BY date DESC
         LIMIT 20
