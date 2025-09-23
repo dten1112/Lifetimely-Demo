@@ -53,6 +53,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to help diagnose environment differences (no auth required)
+  app.get("/api/debug/environment", async (req, res) => {
+    try {
+      const envCheck = {
+        deployment: process.env.REPLIT_DEPLOYMENT === '1',
+        nodeEnv: process.env.NODE_ENV,
+        port: process.env.PORT,
+        hasGoogleEmail: !!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+        hasGoogleKey: !!process.env.GOOGLE_PRIVATE_KEY,
+        hasProjectId: !!process.env.GOOGLE_CLOUD_PROJECT_ID,
+        hasDatasetId: !!process.env.BIGQUERY_DATASET_ID,
+        bigqueryConnected: false,
+        timestamp: new Date().toISOString()
+      };
+
+      // Test BigQuery connection
+      try {
+        envCheck.bigqueryConnected = await bigQueryService.testConnection();
+      } catch (error) {
+        envCheck.bigqueryConnected = false;
+      }
+
+      res.json(envCheck);
+    } catch (error) {
+      res.status(500).json({ 
+        error: "Debug check failed",
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Get dashboard data for a specific period (protected)
   app.get("/api/dashboard/:period", requireAuth, async (req, res) => {
     try {
