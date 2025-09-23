@@ -161,9 +161,11 @@ export default function Dashboard() {
   };
 
   const handlePeriodChange = (period: string) => {
+    // Only update the selected period for aggregation
+    // Preserve custom date range when switching between Day/Week/Month
     setSelectedPeriod(period);
-    setIsCustomRange(false);
-    setCustomDateRange(null);
+    // Don't reset custom range - let users keep their selected timeframe
+    // when switching between aggregation periods
   };
 
   const handleCustomDateRange = (startDate: Date, endDate: Date) => {
