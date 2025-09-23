@@ -171,7 +171,8 @@ export default function Dashboard() {
   const handleCustomDateRange = (startDate: Date, endDate: Date) => {
     setCustomDateRange({start: startDate, end: endDate});
     setIsCustomRange(true);
-    setSelectedPeriod("Custom");
+    // Don't change selectedPeriod - preserve the current aggregation method (Day/Week/Month)
+    // The user should be able to have Month aggregation with a custom date range
   };
 
   const handleComparisonDateRange = (startDate: Date, endDate: Date) => {
