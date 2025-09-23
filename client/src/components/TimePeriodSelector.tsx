@@ -30,7 +30,7 @@ export default function TimePeriodSelector({
   onComparisonDateRange,
   onClearComparison
 }: TimePeriodSelectorProps) {
-  const periods = ["Day", "Week", "Month", "Quarter", "Year"];
+  const periods = ["Day", "Week", "Month"];
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
   const [startDateInput, setStartDateInput] = useState("");
