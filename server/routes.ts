@@ -46,6 +46,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/auth/status", (req: Request, res: Response) => {
     res.json({ authenticated: !!req.session?.authenticated });
   });
+
+  // Production health check (no auth required)
+  app.get("/api/health", async (req, res) => {
+    try {
+      const health = {
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        environment: {
+          deployment: process.env.REPLIT_DEPLOYMENT === '1',
+          nodeEnv: process.env.NODE_ENV,
+          port: process.env.PORT,
+          hasCredentials: {
+            googleEmail: !!process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+            googleKey: !!process.env.GOOGLE_PRIVATE_KEY,
+            projectId: !!process.env.GOOGLE_CLOUD_PROJECT_ID,
+            datasetId: !!process.env.BIGQUERY_DATASET_ID
+          }
+        },
+        bigquery: {
+          connected: false,
+          error: null as string | null
+        }
+      };
+
+      // Test BigQuery connection
+      try {
+        health.bigquery.connected = await bigQueryService.testConnection();
+      } catch (error) {
+        health.bigquery.connected = false;
+        health.bigquery.error = error instanceof Error ? error.message : 'Unknown error';
+      }
+
+      res.json(health);
+    } catch (error) {
+      res.status(500).json({ 
+        status: "error",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
   
   // Test BigQuery connection (protected)
   app.get("/api/test-connection", requireAuth, async (req, res) => {
