@@ -19,6 +19,14 @@ export default function Dashboard() {
   const [isExporting, setIsExporting] = useState(false);
   const [comparisonDateRange, setComparisonDateRange] = useState<{start: Date, end: Date} | null>(null);
   
+  // Centralized date parsing function to avoid timezone issues
+  const parseDateLocal = (d?: string | { value?: string }) => {
+    if (!d) return new Date(NaN);
+    const dateStr = typeof d === 'string' ? d : d.value;
+    if (!dateStr) return new Date(NaN);
+    return new Date(dateStr + 'T12:00:00');
+  };
+  
   // Map display period to API period
   const getPeriodKey = (displayPeriod: string): 'daily' | 'weekly' | 'monthly' => {
     const periodMap: Record<string, 'daily' | 'weekly' | 'monthly'> = {
@@ -127,8 +135,8 @@ export default function Dashboard() {
     if (!dashboardData?.data?.chartData) return [];
     
     let filteredData = [...dashboardData.data.chartData].sort((a, b) => {
-      const dateA = new Date((a.date as any)?.value ?? a.date);
-      const dateB = new Date((b.date as any)?.value ?? b.date);
+      const dateA = parseDateLocal(a.date);
+      const dateB = parseDateLocal(b.date);
       if (isNaN(dateA.getTime())) return 1;
       if (isNaN(dateB.getTime())) return -1;
       return dateA.getTime() - dateB.getTime();
@@ -136,7 +144,7 @@ export default function Dashboard() {
 
     if (isCustomRange && customDateRange) {
       filteredData = filteredData.filter(item => {
-        const itemDate = new Date((item.date as any)?.value ?? item.date);
+        const itemDate = parseDateLocal(item.date);
         if (isNaN(itemDate.getTime())) return false;
         
         const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
@@ -261,14 +269,8 @@ export default function Dashboard() {
           } else {
             const sortedData = dashboardData?.data?.chartData?.slice()?.sort((a, b) => {
               // Parse dates as local dates to avoid timezone shifts
-              const parseDateSafely = (dateStr: string) => {
-                if (!dateStr) return new Date();
-                // Add noon time component to avoid UTC midnight timezone issues
-                return new Date(dateStr + 'T12:00:00');
-              };
-              
-              const dateA = parseDateSafely((a.date as any)?.value ?? a.date);
-              const dateB = parseDateSafely((b.date as any)?.value ?? b.date);
+              const dateA = parseDateLocal(a.date);
+              const dateB = parseDateLocal(b.date);
               if (isNaN(dateA.getTime())) return 1;
               if (isNaN(dateB.getTime())) return -1;
               return dateA.getTime() - dateB.getTime();
@@ -276,13 +278,8 @@ export default function Dashboard() {
             
             const last7Days = sortedData?.slice(-7);
             if (last7Days && last7Days.length > 0) {
-              const parseDateSafely = (dateStr: string) => {
-                if (!dateStr) return new Date();
-                return new Date(dateStr + 'T12:00:00');
-              };
-              
-              displayStartDate = parseDateSafely((last7Days[0].date as any)?.value ?? last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
-              displayEndDate = parseDateSafely((last7Days[last7Days.length - 1].date as any)?.value ?? last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+              displayStartDate = parseDateLocal(last7Days[0].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+              displayEndDate = parseDateLocal(last7Days[last7Days.length - 1].date).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
             }
           }
           
@@ -426,8 +423,8 @@ export default function Dashboard() {
           if (isCustomRange && customDateRange) {
             const sortedData = dashboardData?.data?.chartData ? 
               [...dashboardData.data.chartData].sort((a, b) => {
-                const dateA = new Date((a.date as any)?.value ?? a.date);
-                const dateB = new Date((b.date as any)?.value ?? b.date);
+                const dateA = parseDateLocal(a.date);
+                const dateB = parseDateLocal(b.date);
                 if (isNaN(dateA.getTime())) return 1;
                 if (isNaN(dateB.getTime())) return -1;
                 return dateA.getTime() - dateB.getTime();
@@ -448,7 +445,12 @@ export default function Dashboard() {
             // Filter comparison period data if comparison date range is set
             if (comparisonDateRange && sortedData) {
               comparisonFilteredData = sortedData.filter(item => {
-                const itemDate = new Date((item.date as any)?.value ?? item.date);
+                const parseDateSafely = (dateStr: string) => {
+                  if (!dateStr) return new Date();
+                  return new Date(dateStr + 'T12:00:00');
+                };
+                
+                const itemDate = parseDateSafely((item.date as any)?.value ?? item.date);
                 if (isNaN(itemDate.getTime())) return false;
                 
                 const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
@@ -461,16 +463,21 @@ export default function Dashboard() {
           } else {
             // For non-custom ranges, also support comparison if comparison date range is set
             if (comparisonDateRange && dashboardData?.data?.chartData) {
+              const parseDateSafely = (dateStr: string) => {
+                if (!dateStr) return new Date();
+                return new Date(dateStr + 'T12:00:00');
+              };
+              
               const sortedData = [...dashboardData.data.chartData].sort((a, b) => {
-                const dateA = new Date((a.date as any)?.value ?? a.date);
-                const dateB = new Date((b.date as any)?.value ?? b.date);
+                const dateA = parseDateSafely((a.date as any)?.value ?? a.date);
+                const dateB = parseDateSafely((b.date as any)?.value ?? b.date);
                 if (isNaN(dateA.getTime())) return 1;
                 if (isNaN(dateB.getTime())) return -1;
                 return dateA.getTime() - dateB.getTime();
               });
 
               comparisonFilteredData = sortedData.filter(item => {
-                const itemDate = new Date((item.date as any)?.value ?? item.date);
+                const itemDate = parseDateSafely((item.date as any)?.value ?? item.date);
                 if (isNaN(itemDate.getTime())) return false;
                 
                 const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
@@ -531,8 +538,13 @@ export default function Dashboard() {
           // Sort data by date to ensure consistent ascending order (oldest to newest)
           let filteredData = dashboardData?.data?.chartData ? 
             [...dashboardData.data.chartData].sort((a, b) => {
-              const dateA = new Date((a.date as any)?.value ?? a.date);
-              const dateB = new Date((b.date as any)?.value ?? b.date);
+              const parseDateSafely = (dateStr: string) => {
+                if (!dateStr) return new Date();
+                return new Date(dateStr + 'T12:00:00');
+              };
+              
+              const dateA = parseDateSafely((a.date as any)?.value ?? a.date);
+              const dateB = parseDateSafely((b.date as any)?.value ?? b.date);
               
               // Handle invalid dates gracefully
               if (isNaN(dateA.getTime())) return 1;
@@ -544,7 +556,12 @@ export default function Dashboard() {
           // Apply custom date range filtering if active
           if (isCustomRange && customDateRange && filteredData) {
             filteredData = filteredData.filter(item => {
-              const itemDate = new Date((item.date as any)?.value ?? item.date);
+              const parseDateSafely = (dateStr: string) => {
+                if (!dateStr) return new Date();
+                return new Date(dateStr + 'T12:00:00');
+              };
+              
+              const itemDate = parseDateSafely((item.date as any)?.value ?? item.date);
               if (isNaN(itemDate.getTime())) return false;
               
               // Reset times to start of day for accurate comparison
