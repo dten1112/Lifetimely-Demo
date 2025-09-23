@@ -69,6 +69,13 @@ class BigQueryService {
           location: 'US', // Adjust location as needed
         });
 
+        // Debug logging to see actual data returned
+        console.log(`Daily query returned ${rows.length} rows`);
+        if (rows.length > 0) {
+          console.log('First 3 dates:', rows.slice(-3).map(r => r.date));
+          console.log('Last 3 dates:', rows.slice(0, 3).map(r => r.date));
+        }
+
         return rows;
       } catch (error) {
         console.error(`Error querying ${period} metrics:`, error);
@@ -202,7 +209,9 @@ class BigQueryService {
           MIN(date) as min_date,
           MAX(date) as max_date
         FROM \`${this.projectId}.${this.datasetId}.${tableName}\`
-        WHERE date IS NOT NULL
+        WHERE date IS NOT NULL 
+        AND date >= '2025-01-01'
+        AND (revenue_current IS NOT NULL AND revenue_current > 0)
       `;
     } else {
       // For weekly/monthly, we aggregate from daily data, so get the range from daily_summary
@@ -211,7 +220,9 @@ class BigQueryService {
           MIN(date) as min_date,
           MAX(date) as max_date
         FROM \`${this.projectId}.${this.datasetId}.daily_summary\`
-        WHERE date IS NOT NULL
+        WHERE date IS NOT NULL 
+        AND date >= '2025-01-01'
+        AND (revenue_current IS NOT NULL AND revenue_current > 0)
       `;
     }
 
