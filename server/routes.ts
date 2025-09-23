@@ -16,7 +16,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/login", (req: Request, res: Response) => {
     const { password } = req.body;
-    const correctPassword = process.env.DASHBOARD_PASSWORD || "BizMetrics2025!";
+    const correctPassword = process.env.DASHBOARD_PASSWORD || "ROASisdead2025!";
     
     if (password === correctPassword) {
       req.session.authenticated = true;

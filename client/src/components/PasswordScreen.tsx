@@ -78,9 +78,6 @@ export default function PasswordScreen({ onAuthenticated }: PasswordScreenProps)
             >
               {isLoading ? "Authenticating..." : "Access Dashboard"}
             </Button>
-            <p className="text-xs text-muted-foreground text-center">
-              Password: BizMetrics2025!
-            </p>
           </form>
         </CardContent>
       </Card>
