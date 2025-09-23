@@ -125,26 +125,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get available date range for a specific period (protected)
-  app.get("/api/date-range", requireAuth, async (req, res) => {
-    try {
-      const period = req.query.period as 'daily' | 'weekly' | 'monthly';
-      
-      if (!period || !['daily', 'weekly', 'monthly'].includes(period)) {
-        return res.status(400).json({ error: "Invalid period. Must be daily, weekly, or monthly" });
-      }
-
-      const dateRange = await bigQueryService.getDateRange(period);
-      res.json(dateRange);
-    } catch (error) {
-      console.error(`Error fetching date range for ${req.query.period}:`, error);
-      res.status(500).json({ 
-        error: "Failed to fetch date range",
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
-  });
-
   // Get table schema for debugging
   app.get("/api/schema/:period", async (req, res) => {
     try {

@@ -65,25 +65,6 @@ export async function getMetrics(period: 'daily' | 'weekly' | 'monthly'): Promis
   }
 }
 
-// Get available date range for a specific period
-export async function getDateRange(period: 'daily' | 'weekly' | 'monthly'): Promise<ApiResponse<{minDate: string, maxDate: string}>> {
-  try {
-    const response = await fetch(`${API_BASE}/api/date-range?period=${period}`);
-    const data = await response.json();
-    
-    if (!response.ok) {
-      return { error: data.error || "Failed to fetch date range", details: data.details };
-    }
-    
-    return { data };
-  } catch (error) {
-    return { 
-      error: "Network error while fetching date range",
-      details: error instanceof Error ? error.message : "Unknown error"
-    };
-  }
-}
-
 // Get table schema for debugging
 export async function getTableSchema(period: 'daily' | 'weekly' | 'monthly'): Promise<ApiResponse<any>> {
   try {

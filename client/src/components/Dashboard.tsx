@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw, Download, Settings, AlertCircle } from "lucide-react";
-import { getDashboardData, testConnection, getDateRange } from "@/lib/api";
+import { getDashboardData, testConnection } from "@/lib/api";
 import { DashboardData } from "@shared/schema";
 
 export default function Dashboard() {
@@ -58,16 +58,6 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['/api/test-connection'],
     queryFn: testConnection,
-    retry: 2,
-  });
-
-  // Fetch date constraints for the selected period
-  const { 
-    data: dateConstraints,
-    error: dateConstraintsError 
-  } = useQuery({
-    queryKey: ['/api/date-range', selectedPeriod],
-    queryFn: () => getDateRange(getPeriodKey(selectedPeriod)),
     retry: 2,
   });
   
@@ -314,7 +304,6 @@ export default function Dashboard() {
               onCustomDateRange={handleCustomDateRange}
               onComparisonDateRange={handleComparisonDateRange}
               onClearComparison={handleClearComparison}
-              dateConstraints={dateConstraints?.data}
             />
           );
         })()}
@@ -341,14 +330,11 @@ export default function Dashboard() {
         {(() => {
           const calculateCustomMetrics = (filteredData: any[] | undefined, comparisonData?: any[] | undefined) => {
             if (!filteredData || filteredData.length === 0) {
-              const changeText = isCustomRange ? 
-                `No data for selected period (try ${selectedPeriod === 'Month' ? 'Daily view or May 2025+' : 'different dates'})` : 
-                "0%";
               return {
-                totalSales: { title: "Total Sales", value: "$0", change: changeText, changeType: "neutral" as const },
-                marketingCosts: { title: "Marketing Costs", value: "$0", change: changeText, changeType: "neutral" as const },
-                cogs: { title: "COGS", value: "$0", change: changeText, changeType: "neutral" as const },
-                netProfit: { title: "Net Profit", value: "$0", change: changeText, changeType: "neutral" as const }
+                totalSales: { title: "Total Sales", value: "$0", change: "0%", changeType: "neutral" as const },
+                marketingCosts: { title: "Marketing Costs", value: "$0", change: "0%", changeType: "neutral" as const },
+                cogs: { title: "COGS", value: "$0", change: "0%", changeType: "neutral" as const },
+                netProfit: { title: "Net Profit", value: "$0", change: "0%", changeType: "neutral" as const }
               };
             }
 
@@ -449,7 +435,7 @@ export default function Dashboard() {
 
             // Filter main period data
             filteredData = sortedData?.filter(item => {
-              const itemDate = parseDateLocal(item.date); // Use consistent parsing
+              const itemDate = new Date((item.date as any)?.value ?? item.date);
               if (isNaN(itemDate.getTime())) return false;
               
               const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
