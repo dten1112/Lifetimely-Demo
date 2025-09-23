@@ -341,7 +341,9 @@ export default function Dashboard() {
         {(() => {
           const calculateCustomMetrics = (filteredData: any[] | undefined, comparisonData?: any[] | undefined) => {
             if (!filteredData || filteredData.length === 0) {
-              const changeText = isCustomRange ? "No data for selected period" : "0%";
+              const changeText = isCustomRange ? 
+                `No data for selected period (try ${selectedPeriod === 'Month' ? 'Daily view or May 2025+' : 'different dates'})` : 
+                "0%";
               return {
                 totalSales: { title: "Total Sales", value: "$0", change: changeText, changeType: "neutral" as const },
                 marketingCosts: { title: "Marketing Costs", value: "$0", change: changeText, changeType: "neutral" as const },
@@ -447,7 +449,7 @@ export default function Dashboard() {
 
             // Filter main period data
             filteredData = sortedData?.filter(item => {
-              const itemDate = new Date((item.date as any)?.value ?? item.date);
+              const itemDate = parseDateLocal(item.date); // Use consistent parsing
               if (isNaN(itemDate.getTime())) return false;
               
               const compareDate = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
