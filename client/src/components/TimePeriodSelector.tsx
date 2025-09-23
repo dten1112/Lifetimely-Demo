@@ -31,6 +31,15 @@ export default function TimePeriodSelector({
   onClearComparison
 }: TimePeriodSelectorProps) {
   const periods = ["Day", "Week", "Month"];
+  
+  // Minimum selectable date (January 1, 2025)
+  const minDate = new Date('2025-01-01');
+  const minDateString = '2025-01-01';
+  
+  // Function to disable dates before January 1, 2025
+  const disableBeforeMinDate = (date: Date) => {
+    return date < minDate;
+  };
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
   const [startDateInput, setStartDateInput] = useState("");
@@ -179,6 +188,7 @@ export default function TimePeriodSelector({
                     onSelect={setCustomDateRange}
                     numberOfMonths={2}
                     className="border-0"
+                    disabled={disableBeforeMinDate}
                   />
                   <div className="flex gap-2 mt-4">
                     <Button 
@@ -216,6 +226,7 @@ export default function TimePeriodSelector({
                         onChange={(e) => setStartDateInput(e.target.value)}
                         className="mt-1"
                         data-testid="input-start-date"
+                        min={minDateString}
                       />
                     </div>
                     <div>
@@ -227,6 +238,7 @@ export default function TimePeriodSelector({
                         onChange={(e) => setEndDateInput(e.target.value)}
                         className="mt-1"
                         data-testid="input-end-date"
+                        min={minDateString}
                       />
                     </div>
                     <Button 
@@ -294,6 +306,7 @@ export default function TimePeriodSelector({
                   onSelect={setCompareCustomDateRange}
                   numberOfMonths={2}
                   className="border-0"
+                  disabled={disableBeforeMinDate}
                 />
                 <div className="flex gap-2 mt-4">
                   <Button 
@@ -340,6 +353,7 @@ export default function TimePeriodSelector({
                       onChange={(e) => setCompareStartDateInput(e.target.value)}
                       className="mt-1"
                       data-testid="input-compare-start-date"
+                      min={minDateString}
                     />
                   </div>
                   <div>
@@ -351,6 +365,7 @@ export default function TimePeriodSelector({
                       onChange={(e) => setCompareEndDateInput(e.target.value)}
                       className="mt-1"
                       data-testid="input-compare-end-date"
+                      min={minDateString}
                     />
                   </div>
                   <Button 
